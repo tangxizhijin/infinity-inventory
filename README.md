@@ -1,18 +1,45 @@
-# Sources
-| [Fabric 1.14](https://github.com/NotAHero04/inventory-mod/tree/1.14) | [Fabric 1.15](https://github.com/NotAHero04/inventory-mod/tree/1.15) | [Fabric 1.16 - 1.16.1](https://github.com/NotAHero04/inventory-mod/tree/1.16) | [Fabric 1.16.2 - 1.16.5](https://github.com/NotAHero04/inventory-mod/tree/1.16.2) | [Fabric 1.17 - 1.18](https://github.com/NotAHero04/inventory-mod/tree/1.18) | [Fabric 1.19](https://github.com/NotAHero04/inventory-mod/tree/1.19) | [Fabric 1.20](https://github.com/NotAHero04/inventory-mod/tree/1.20) |
-|----------------------------------------------------------------------|----------------------------------------------------------------------|-------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|-----------------------------------------------------------------------------|----------------------------------------------------------------------|----------------------------------------------------------------------|
-| Not Maintained                                                       | Not Maintained                                                       | Not Maintained                                                                | Not Maintained                                                                    | Not Maintained                                                              | Not Maintained                                                       | Maintained                                                           |
+# Infinity Inventory · 无限背包
 
-[![Github All Releases](https://img.shields.io/github/downloads/NotAHero04/inventory-mod/total.svg?style=flat)]()
+**Minecraft Java 26.3 · Fabric · Beta 4**　[English](docs/README.en.md)
 
-# Inventory Mod
+背包可以按需加页，每格最多存放 **2,147,483,647** 件物品。玩家随身有一个 3×3 合成台。箱子和放在地上的工作台仍使用原版堆叠上限。
 
-Rises from the ashes of [Infinitory](https://github.com/Furgl/Infinitory) and [Stacc](https://github.com/Devan-Kerman/Stacc).
+[下载 Beta 4](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v1.0.0-beta.4%2B26.3) · [操作与兼容说明](docs/GUIDE.md) · [更新记录](CHANGELOG.md) · [26.3 源码](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [构建与测试](docs/BUILD.md)
 
-This mod features infinite inventory with huge stack size.
+## 安装
 
-It is still in beta, so do expect game-breaking bugs. Bug reports are very appreciated!
+1. **退出游戏并备份世界。** 选择 Minecraft Java 26.3、Fabric Loader 0.20.1 或更高版本、Java 25。
+2. 从发布页的 **Assets** 下载 `.jar` 文件，放进该实例的 `mods` 目录。升级时先移出旧 JAR。同一实例不要同时加载旧版 `inventorymod`。
+3. 进入生存模式，按 **E**。背包右上角有 3×3 合成格和页码。背包装满后再拾取新的物品种类，会自动增加 27 格。
 
-# Downloads
+单人游戏只需安装一份。联机时，**服务端和所有客户端都要安装同一版无限背包**。基础功能无需 Fabric API。投影和打印机为可选客户端模组。
 
-[GitHub Actions](https://github.com/NotAHero04/inventory-mod/actions) or Releases below
+> [!WARNING]
+> Beta 4 沿用本项目 26.3 Beta 3 的存档格式。暂不支持自动迁移旧版 Inventory Mod 的扩展格。带着扩展页或超量堆叠直接卸载并保存，可能丢失物品。请先看[升级和卸载步骤](docs/GUIDE.md#升级和卸载)。
+
+## 常用操作
+
+| 想做什么 | 操作与结果 |
+| --- | --- |
+| 翻页 | 在背包中间三排滚动鼠标，或点击页码旁的箭头。快捷栏、盔甲、副手和合成格不随页切换。 |
+| 看完整数量 | 将鼠标悬停在物品上。格内的 `k`、`M`、`B` 分别代表千、百万、十亿。 |
+| 快速合成 | 在随身 3×3 中放好材料，Shift＋左键点击结果。按数量最少的非空格一次合成整批。普通左键只做一次。 |
+| 向箱子转移 | 每个目标格仍受该物品原版上限约束。Shift 转移可填充多个空格。 |
+| 使用一组工具 | 只消耗当前一件的耐久。用坏后数量减一，下一件满耐久。 |
+
+## 投影跨页取物
+
+假设你停在第一页，第三页有 8,192 块石头。用轻松放置或打印机放下一块后，快捷栏剩 8,191 块，背包仍停在第一页。快捷栏已满时，原物品会完整换到材料原来的格子。手里的材料耗尽后可以继续从其他页取用。
+
+验证过的客户端组合为 [Litematica 0.29.2](https://modrinth.com/mod/litematica/version/wY6SgUwn)、[MaLiLib 0.30.3](https://modrinth.com/mod/malilib/version/231JjEDd) 和 [Fabric API 0.169.4+26.3](https://modrinth.com/mod/fabric-api/version/wlxCP3za)。需要自动打印时再加 [Litematica Printer 3.2.3](https://modrinth.com/mod/litematica-printer/version/gnQ8CGTG)。
+
+按投影模组原有方式开启相应功能即可。跨页取物遵守投影的快捷栏和工具保护设置。[查看故障排查](docs/GUIDE.md#投影没有取到材料)
+
+## 版本和来源
+
+| Minecraft | 代码 |
+| --- | --- |
+| 26.3 | [Fabric 重写版](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) |
+| 历史版本 | [1.20](https://github.com/tangxizhijin/infinity-inventory/tree/1.20) · [1.19](https://github.com/tangxizhijin/infinity-inventory/tree/1.19) · [1.18](https://github.com/tangxizhijin/infinity-inventory/tree/1.18) · [1.16.2](https://github.com/tangxizhijin/infinity-inventory/tree/1.16.2) · [1.16](https://github.com/tangxizhijin/infinity-inventory/tree/1.16) · [1.15](https://github.com/tangxizhijin/infinity-inventory/tree/1.15) · [1.14](https://github.com/tangxizhijin/infinity-inventory/tree/1.14) |
+
+本项目 fork 自 [NotAHero04 / Inventory Mod](https://github.com/NotAHero04/inventory-mod)。26.3 版参考了 [1.20 分支](https://github.com/tangxizhijin/infinity-inventory/tree/4fd2c4d26cd1316aeddb4ecd2c0414b8d44789c9) 的设计，重新实现分页、堆叠和合成。感谢原项目及 [Infinitory](https://github.com/Furgl/Infinitory)、[Stacc](https://github.com/Devan-Kerman/Stacc)。代码使用 [MIT 许可](LICENSE)。
