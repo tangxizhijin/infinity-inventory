@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "infinity_inventory",
+  "version": "1.0.0-beta.4+26.3",
+  "name": "Infinity Inventory",
+  "description": "Paged survival inventory, extended counts and batch crafting for Minecraft 26.3.",
+  "authors": ["tangxizhijin"],
+  "contributors": ["NegativeOneHero (original Inventory Mod)"],
+  "license": "MIT",
+  "environment": "*",
+  "mixins": ["infinity.mixins.json"],
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "=26.3", "java": ">=25"},
+  "breaks": {"inventorymod": "*"}
+}

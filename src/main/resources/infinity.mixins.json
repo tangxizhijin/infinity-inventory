@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.infinity.mixin",
+  "plugin": "dev.infinity.OptionalMixins",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "InventoryMixin", "PlayerMixin", "DroppedItemMixin", "InventoryMenuMixin",
+    "SlotMixin", "MenuMixin", "StackMixin", "ServerActionsMixin",
+    "HopperMixin", "CreativePacketMixin", "PotionItemMixin",
+    "RequestCodecMixin", "IndexCodecMixin", "SupplyServerMixin"
+  ],
+  "client": [
+    "InventoryScreenMixin", "ContainerScreenMixin", "CountMixin", "CreativeScreenMixin",
+    "SupplyClientMixin"
+  ],
+  "injectors": {"defaultRequire": 1}
+}
