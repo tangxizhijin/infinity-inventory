@@ -1,27 +1,39 @@
 # Infinity Inventory · 无限背包
 
-**Minecraft Java 26.3 · Fabric · Beta 4**　[English](docs/README.en.md)
+**Minecraft Java 26.3 · Fabric · Beta 5**　[English](docs/README.en.md)
 
 背包可以按需加页，每格最多存放 **2,147,483,647** 件物品。玩家随身有一个 3×3 合成台。箱子和放在地上的工作台仍使用原版堆叠上限。
 
-[下载 Beta 4](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v1.0.0-beta.4%2B26.3) · [操作与兼容说明](docs/GUIDE.md) · [更新记录](CHANGELOG.md) · [26.3 源码](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [构建与测试](docs/BUILD.md)
+[下载 Beta 5](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v1.0.0-beta.5%2B26.3) · [操作与兼容说明](docs/GUIDE.md) · [更新记录](CHANGELOG.md) · [26.3 源码](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [构建与测试](docs/BUILD.md)
 
 ## 安装
 
 1. **退出游戏并备份世界。** 选择 Minecraft Java 26.3、Fabric Loader 0.20.1 或更高版本、Java 25。
 2. 从发布页的 **Assets** 下载 `.jar` 文件，放进该实例的 `mods` 目录。升级时先移出旧 JAR。同一实例不要同时加载旧版 `inventorymod`。
-3. 进入生存模式，按 **E**。背包右上角有 3×3 合成格和页码。背包装满后再拾取新的物品种类，会自动增加 27 格。
+3. 进入单人生存世界，按 **E**。背包右上角有 3×3 合成格和页码。背包装满后再拾取新的物品种类，会自动增加 27 格。
 
-单人游戏只需安装一份。联机时，**服务端和所有客户端都要安装同一版无限背包**。基础功能无需 Fabric API。投影和打印机为可选客户端模组。
+基础功能无需 Fabric API。投影和打印机为可选客户端模组。
+
+## Beta 5 联机说明
+
+**客户端可以保留同一份 JAR，切换服务器时会自动重新识别。**
+
+| 游戏环境 | 进入世界后的效果 |
+| --- | --- |
+| 单人游戏 | 启用扩展背包和随身 3×3 合成台。 |
+| 服务端安装 Beta 5 | 服务端和所有客户端一起更新到 Beta 5，启用完整功能。 |
+| 服务端没有无限背包 | 自动恢复原版 2×2 合成栏、物品上限、拖动与 Shift 转移。 |
+| 服务端仍用 Beta 4 或更早版本 | 旧版没有登录声明，请先同步升级。[查看版本不匹配说明](docs/GUIDE.md#联机识别) |
 
 > [!WARNING]
-> Beta 4 沿用本项目 26.3 Beta 3 的存档格式。暂不支持自动迁移旧版 Inventory Mod 的扩展格。带着扩展页或超量堆叠直接卸载并保存，可能丢失物品。请先看[升级和卸载步骤](docs/GUIDE.md#升级和卸载)。
+> Beta 5 沿用本项目 26.3 Beta 4 的存档格式。暂不支持自动迁移旧版 Inventory Mod 的扩展格。带着扩展页或超量堆叠直接卸载并保存，可能丢失物品。请先看[升级和卸载步骤](docs/GUIDE.md#升级和卸载)。
 
 ## 常用操作
 
 | 想做什么 | 操作与结果 |
 | --- | --- |
 | 翻页 | 在背包中间三排滚动鼠标，或点击页码旁的箭头。快捷栏、盔甲、副手和合成格不随页切换。 |
+| 打开容器时翻页 | 在下方背包三排上滚动，或点击页码箭头。容器内容和鼠标上的物品保持原位，关闭窗口后保留当前页。 |
 | 看完整数量 | 将鼠标悬停在物品上。格内的 `k`、`M`、`B` 分别代表千、百万、十亿。 |
 | 快速合成 | 在随身 3×3 中放好材料，Shift＋左键点击结果。按数量最少的非空格一次合成整批。普通左键只做一次。 |
 | 向箱子转移 | 每个目标格仍受该物品原版上限约束。Shift 转移可填充多个空格。 |
