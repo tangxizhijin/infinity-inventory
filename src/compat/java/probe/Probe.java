@@ -259,7 +259,7 @@ public class Probe {
             null,
             Map.of(),
             false);
-    var listener = new ClientPacketListener(mc, new Out(), cookie);
+    var listener = MenuChecks.connect(cookie);
     mc.gameMode = new MultiPlayerGameMode(mc, listener);
     mc.level = level = new World(listener);
     set(ClientPacketListener.class, listener, "level", level);
@@ -286,6 +286,7 @@ public class Probe {
     System.out.println("schematic ready");
     ClientPick.connect(listener);
     sync();
+    MenuChecks.containers();
     test(printer);
     server.close();
   }

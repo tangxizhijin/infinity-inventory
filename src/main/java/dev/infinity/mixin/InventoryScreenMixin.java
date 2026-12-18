@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.Pack;
 import dev.infinity.Pages;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,11 +28,13 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
 
     @Inject(method="getRecipeBookButtonPosition", at=@At("HEAD"), cancellable=true)
     private void moveBook(CallbackInfoReturnable<ScreenPosition> ci) {
+        if (!Session.enabled()) return;
         ci.setReturnValue(new ScreenPosition(leftPos + 74, topPos + 26));
     }
 
     @Inject(method="extractBackground", at=@At("TAIL"))
     private void grid(GuiGraphicsExtractor g, int mx, int my, float tick, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         g.fill(leftPos + 95, topPos + 5, leftPos + 172, topPos + 79, 0xffc6c6c6);
         for (var slot : menu.getInputGridSlots()) infinity$well(g, leftPos + slot.x, topPos + slot.y);
         infinity$well(g, leftPos + 154, topPos + 41);
@@ -46,6 +50,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
 
     @Inject(method="extractLabels", at=@At("HEAD"), cancellable=true)
     private void pages(GuiGraphicsExtractor g, int mx, int my, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         ci.cancel();
         Pages pages = Pack.of(minecraft.player.getInventory());
         String text = pages.number() + " / " + pages.total();
@@ -68,7 +73,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        if (event.button() == 1) {
+        if (Session.enabled() && event.button() == 1) {
             if (isHovering(95, 6, 13, 13, event.x(), event.y())) { infinity$page(Pages.PREV); return true; }
             if (isHovering(158, 6, 13, 13, event.x(), event.y())) { infinity$page(Pages.NEXT); return true; }
         }
@@ -77,7 +82,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
 
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (super.mouseScrolled(x, y, dx, dy)) return true;
-        if (dy != 0 && isHovering(7, 83, 162, 54, x, y)) {
+        if (Session.enabled() && dy != 0 && isHovering(7, 83, 162, 54, x, y)) {
             infinity$page(dy > 0 ? Pages.PREV : Pages.NEXT);
             return true;
         }

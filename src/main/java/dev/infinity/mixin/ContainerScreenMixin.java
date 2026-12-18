@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.ToolStacks;
 import dev.infinity.Transfers;
 import java.util.Set;
@@ -29,6 +31,7 @@ public abstract class ContainerScreenMixin {
     @Redirect(method="extractSlot", at=@At(value="INVOKE",
             target="Lnet/minecraft/world/item/ItemStack;copyWithCount(I)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack previewWear(ItemStack cursor, int count, GuiGraphicsExtractor g, Slot slot, int x, int y) {
+        if (!Session.enabled()) return cursor.copyWithCount(count);
         if (quickCraftingType != 2 && slot.getItem().isDamaged()) return slot.getItem().copyWithCount(count);
         ItemStack preview = cursor.copyWithCount(count);
         if (infinity$wornDestination != null && slot != infinity$wornDestination) ToolStacks.advance(preview);
@@ -39,16 +42,17 @@ public abstract class ContainerScreenMixin {
             target="Lnet/minecraft/world/item/ItemStack;copyWithCount(I)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack previewCursor(ItemStack cursor, int count) {
         ItemStack preview = cursor.copyWithCount(count);
-        if (infinity$wornDestination != null) ToolStacks.advance(preview);
+        if (Session.enabled() && infinity$wornDestination != null) ToolStacks.advance(preview);
         return preview;
     }
 
     @Redirect(method="extractSlot", at=@At(value="INVOKE", target="Ljava/lang/Math;min(II)I"))
-    private int slotCap(int itemLimit, int slotLimit) { return slotLimit; }
+    private int slotCap(int itemLimit, int slotLimit) { return Session.enabled() ? slotLimit : Math.min(itemLimit, slotLimit); }
 
     @Redirect(method="extractSlot", at=@At(value="INVOKE",
         target="Lnet/minecraft/world/inventory/AbstractContainerMenu;getQuickCraftPlaceCount(IILnet/minecraft/world/item/ItemStack;)I"))
     private int preview(int count, int mode, ItemStack stack, GuiGraphicsExtractor g, Slot slot, int mx, int my) {
+        if (!Session.enabled()) return AbstractContainerMenu.getQuickCraftPlaceCount(count, mode, stack);
         int share = Transfers.share(count, mode, stack);
         if (mode == 2) share = Math.max(0, share - slot.getItem().getCount());
         return Math.min(share, Transfers.space(slot, stack));
@@ -56,6 +60,7 @@ public abstract class ContainerScreenMixin {
 
     @Inject(method="recalculateQuickCraftRemaining", at=@At("HEAD"), cancellable=true)
     private void remainder(CallbackInfo ci) {
+        if (!Session.enabled()) return;
         ci.cancel();
         ItemStack cursor = menu.getCarried();
         quickCraftingRemainder = cursor.getCount();

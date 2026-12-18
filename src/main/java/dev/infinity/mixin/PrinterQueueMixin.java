@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.client.ClientPick;
 import me.aleksilassila.litematica.printer.actions.Action;
 import me.aleksilassila.litematica.printer.actions.PrepareAction;
@@ -14,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 public abstract class PrinterQueueMixin {
     @Inject(method="addActions", at=@At("HEAD"), cancellable=true)
     private void prepare(Action[] actions, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         for (Action action : actions) {
             if (action instanceof PrepareAction a && a.context.requiredItemSlot == ClientPick.HIDDEN) {
                 ci.cancel();

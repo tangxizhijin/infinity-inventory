@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.Pack;
 import dev.infinity.ToolStacks;
 import java.util.ArrayList;
@@ -29,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class StackMixin {
     @Inject(method="getTooltipLines", at=@At("RETURN"), cancellable=true)
     private void total(Item.TooltipContext ctx, Player p, TooltipFlag flag, CallbackInfoReturnable<List<Component>> ci) {
+        if (!Session.enabled()) return;
         int n = ((ItemStack)(Object)this).getCount();
         if (n < 100 || ci.getReturnValue().isEmpty()) return;
         var lines = new ArrayList<>(ci.getReturnValue());
@@ -40,6 +43,7 @@ public abstract class StackMixin {
     // (insert/extract) to every copy in a large stack. Right-click can split it.
     @Inject(method={"overrideStackedOnOther", "overrideOtherStackedOnMe"}, at=@At("HEAD"), cancellable=true, require=2)
     private void singleBundle(CallbackInfoReturnable<Boolean> ci) {
+        if (!Session.enabled()) return;
         ItemStack self = (ItemStack)(Object)this;
         if (self.getCount() > 1 && self.has(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS))
             ci.setReturnValue(false);
@@ -81,12 +85,13 @@ public abstract class StackMixin {
     @Redirect(method="applyDamage", at=@At(value="INVOKE",
             target="Lnet/minecraft/world/item/ItemStack;copy()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack oneBrokenTool(ItemStack stack) {
-        return stack.copyWithCount(1);
+        return Session.enabled() ? stack.copyWithCount(1) : stack.copy();
     }
 
     @Inject(method="applyDamage", at=@At(value="INVOKE",
             target="Lnet/minecraft/world/item/ItemStack;shrink(I)V", shift=At.Shift.AFTER))
     private void replaceBrokenTool(CallbackInfo ci) {
+        if (!Session.enabled()) return;
         ToolStacks.advance((ItemStack)(Object)this);
     }
 
@@ -109,12 +114,14 @@ public abstract class StackMixin {
 
     @Inject(method="split", at=@At("RETURN"))
     private void splitTool(int amount, CallbackInfoReturnable<ItemStack> ci) {
+        if (!Session.enabled()) return;
         if (!ci.getReturnValue().isEmpty()) ToolStacks.advance((ItemStack)(Object)this);
     }
 
     // Equipping armor and throwing tridents use consumeAndReturn instead of split.
     @Inject(method="consumeAndReturn", at=@At("RETURN"))
     private void takeTool(int amount, LivingEntity owner, CallbackInfoReturnable<ItemStack> ci) {
+        if (!Session.enabled()) return;
         if (!ci.getReturnValue().isEmpty() && (owner == null || !owner.hasInfiniteMaterials()))
             ToolStacks.advance((ItemStack)(Object)this);
     }

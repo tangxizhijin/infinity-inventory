@@ -1,6 +1,7 @@
 package dev.infinity.client;
 
 import dev.infinity.Supply;
+import dev.infinity.Session;
 import dev.infinity.Supply.Entry;
 import dev.infinity.mixin.PickSlots;
 import java.lang.ref.WeakReference;
@@ -32,7 +33,7 @@ public final class ClientPick {
             slots.clear(); byItem.clear();
             connection = new WeakReference<>(listener);
         }
-        if (FabricLoader.getInstance().isModLoaded("litematica"))
+        if (Session.enabled() && FabricLoader.getInstance().isModLoaded("litematica"))
             listener.send(new ServerboundCustomPayloadPacket(Supply.Request.SUBSCRIBE));
     }
 
@@ -73,12 +74,13 @@ public final class ClientPick {
     }
 
     public static boolean waiting() {
+        if (!Session.enabled()) return false;
         if (pending != null && System.nanoTime() - pending.started > 3_000_000_000L) pending = null;
         return pending != null;
     }
 
     private static boolean eligible(LocalPlayer p) {
-        return p.connection == connection.get() && p.isAlive() && !p.hasInfiniteMaterials() && !p.isSpectator()
+        return Session.enabled() && p.connection == connection.get() && p.isAlive() && !p.hasInfiniteMaterials() && !p.isSpectator()
                 && !p.isUsingItem() && p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
                 && Minecraft.getInstance().gui.screen() == null;
     }

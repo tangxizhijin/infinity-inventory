@@ -25,10 +25,13 @@ import net.minecraft.world.level.GameType;
 /** Standalone dedicated-server side, without Fabric API, Litematica or any client classes. */
 final class SupplyChecks {
     static class Link extends Connection {
+        int announcements;
         final List<Supply.Update> updates = new ArrayList<>();
         Link() { super(PacketFlow.SERVERBOUND); }
         @Override public boolean isConnected() { return true; }
         @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener callback, boolean flush) {
+            if (packet instanceof ClientboundCustomPayloadPacket p && p.payload() instanceof dev.infinity.Session.Hello)
+                announcements++;
             if (packet instanceof ClientboundCustomPayloadPacket p && p.payload() instanceof Supply.Update u)
                 updates.add(u);
         }
@@ -36,6 +39,10 @@ final class SupplyChecks {
     static void run(GameTestServer server) throws Exception {
         var profile = new GameProfile(UUID.randomUUID(), "CrossPage");
         var p = new ServerPlayer(server, server.overworld(), profile, ClientInformation.createDefault());
+        var config = new Link();
+        new net.minecraft.server.network.ServerConfigurationPacketListenerImpl(server, config,
+                CommonListenerCookie.createInitial(profile, false)).startConfiguration();
+        check(config.announcements == 1, "server advertises menu support without Fabric API");
         var link = new Link();
         var listener = new ServerGamePacketListenerImpl(server, link, p, CommonListenerCookie.createInitial(profile, false));
         p.connection = listener;

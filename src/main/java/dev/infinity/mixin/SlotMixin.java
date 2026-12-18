@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.ToolStacks;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SlotMixin {
     @Inject(method="getMaxStackSize(Lnet/minecraft/world/item/ItemStack;)I", at=@At("HEAD"), cancellable=true)
     private void packLimit(ItemStack stack, CallbackInfoReturnable<Integer> ci) {
+        if (!Session.enabled()) return;
         Slot s = (Slot)(Object)this;
         if (ToolStacks.packSlot(s)) ci.setReturnValue(Integer.MAX_VALUE);
     }
@@ -19,6 +22,7 @@ public abstract class SlotMixin {
     @Inject(method="safeInsert(Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/ItemStack;",
             at=@At("HEAD"), cancellable=true)
     private void joinTools(ItemStack input, int count, CallbackInfoReturnable<ItemStack> ci) {
+        if (!Session.enabled()) return;
         Slot slot = (Slot)(Object)this;
         if (!ToolStacks.packSlot(slot) || !slot.hasItem() || input.isEmpty()) return;
         ItemStack target = slot.getItem();

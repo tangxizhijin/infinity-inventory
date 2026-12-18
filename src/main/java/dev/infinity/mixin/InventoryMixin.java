@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.Pack;
 import dev.infinity.Pages;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +23,7 @@ public abstract class InventoryMixin implements Pack {
 
     @Inject(method="add(ILnet/minecraft/world/item/ItemStack;)Z", at=@At("HEAD"), cancellable=true)
     private void add(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> ci) {
+        if (!Session.enabled()) return;
         if (slot >= -1 && slot < 36) {
             ci.setReturnValue(infinity$storage.deposit(infinity$self(), stack, slot, null));
         }
@@ -29,6 +32,7 @@ public abstract class InventoryMixin implements Pack {
     @Inject(method="placeItemBackInInventory(Lnet/minecraft/world/item/ItemStack;ZLnet/minecraft/util/Prediction;)V",
             at=@At("HEAD"), cancellable=true)
     private void returnStack(ItemStack stack, boolean sync, Prediction prediction, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         Inventory inv = infinity$self();
         if (inv.add(stack) && sync && inv.player instanceof ServerPlayer p) p.containerMenu.broadcastChanges();
         ci.cancel();
@@ -36,6 +40,7 @@ public abstract class InventoryMixin implements Pack {
 
     @Inject(method="getContainerSize", at=@At("RETURN"), cancellable=true)
     private void size(CallbackInfoReturnable<Integer> ci) {
+        if (!Session.enabled()) return;
         ci.setReturnValue(ci.getReturnValueI() + infinity$storage.hiddenSize());
     }
 

@@ -8,11 +8,11 @@
     "InventoryMixin", "PlayerMixin", "DroppedItemMixin", "InventoryMenuMixin",
     "SlotMixin", "MenuMixin", "StackMixin", "ServerActionsMixin",
     "HopperMixin", "CreativePacketMixin", "PotionItemMixin",
-    "RequestCodecMixin", "IndexCodecMixin", "SupplyServerMixin"
+    "RequestCodecMixin", "IndexCodecMixin", "SupplyServerMixin", "AnnounceMixin", "PageMenuMixin"
   ],
   "client": [
     "InventoryScreenMixin", "ContainerScreenMixin", "CountMixin", "CreativeScreenMixin",
-    "SupplyClientMixin"
+    "SupplyClientMixin", "ConnectionMixin", "HandshakeMixin", "ContainerPagesMixin"
   ],
   "injectors": {"defaultRequire": 1}
 }

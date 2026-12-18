@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.*;
 import java.util.List;
 import java.util.Set;
@@ -30,11 +32,13 @@ public abstract class MenuMixin {
 
     @Inject(method="moveItemStackTo", at=@At("HEAD"), cancellable=true)
     private void move(ItemStack src, int start, int end, boolean reverse, CallbackInfoReturnable<Boolean> ci) {
+        if (!Session.enabled()) return;
         ci.setReturnValue(Transfers.move((AbstractContainerMenu)(Object)this, src, start, end, reverse));
     }
 
     @Inject(method="canItemQuickReplace", at=@At("HEAD"), cancellable=true)
     private static void accepts(Slot slot, ItemStack cursor, boolean ignoreSize, CallbackInfoReturnable<Boolean> ci) {
+        if (!Session.enabled()) return;
         if (slot != null && slot.hasItem()) {
             ci.setReturnValue(Transfers.accepts(slot, cursor) && (ignoreSize || cursor.getCount() <= Transfers.space(slot, cursor)));
         }
@@ -42,11 +46,13 @@ public abstract class MenuMixin {
 
     @Inject(method="getQuickCraftPlaceCount", at=@At("HEAD"), cancellable=true)
     private static void share(int size, int type, ItemStack stack, CallbackInfoReturnable<Integer> ci) {
+        if (!Session.enabled()) return;
         ci.setReturnValue(Transfers.share(size, type, stack));
     }
 
     @Inject(method="doClick", at=@At("HEAD"), cancellable=true)
     private void click(int index, int button, ContainerInput action, Player player, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         AbstractContainerMenu menu = (AbstractContainerMenu)(Object)this;
         if (action == ContainerInput.QUICK_CRAFT) {
             int stage = AbstractContainerMenu.getQuickcraftHeader(button);

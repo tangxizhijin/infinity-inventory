@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.GridSlot;
 import dev.infinity.Pack;
 import dev.infinity.Pages;
@@ -17,21 +19,26 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
     protected InventoryMenuMixin(MenuType<?> type, int id, int w, int h) { super(type, id, w, h); }
 
     @ModifyConstant(method="<init>", constant=@Constant(intValue=2), require=2, allow=2)
-    private static int three(int original) { return 3; }
+    private static int three(int original) { return Session.enabled() ? 3 : original; }
 
     @ModifyArg(method="<init>", index=2, at=@At(value="INVOKE",
             target="Lnet/minecraft/world/inventory/InventoryMenu;addResultSlot(Lnet/minecraft/world/entity/player/Player;II)Lnet/minecraft/world/inventory/Slot;"))
-    private int outputY(int old) { return 41; }
+    private int outputY(int old) { return Session.enabled() ? 41 : old; }
 
     @Redirect(method="<init>", at=@At(value="INVOKE",
             target="Lnet/minecraft/world/inventory/InventoryMenu;addCraftingGridSlots(II)V"))
     private void firstFour(InventoryMenu menu, int x, int y) {
+        if (!Session.enabled()) {
+            addCraftingGridSlots(x, y);
+            return;
+        }
         for (int i = 0; i < 4; ++i) addSlot(new GridSlot(craftSlots, i));
     }
 
     // Keep armor, inventory, hotbar and offhand indices exactly 5..45.
     @Inject(method="<init>", at=@At("TAIL"))
     private void extend(Inventory inv, boolean active, Player owner, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         for (int i = 4; i < 9; ++i) addSlot(new GridSlot(craftSlots, i));
         Pages pages = Pack.of(inv);
         addDataSlot(pages.word(false, 0));
@@ -42,6 +49,7 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
 
     @Inject(method="getInputGridSlots", at=@At("HEAD"), cancellable=true)
     private void inputs(CallbackInfoReturnable<List<Slot>> ci) {
+        if (!Session.enabled()) return;
         ci.setReturnValue(List.of(getSlot(1), getSlot(2), getSlot(3), getSlot(4),
                 getSlot(46), getSlot(47), getSlot(48), getSlot(49), getSlot(50)));
     }
@@ -65,7 +73,7 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
     }
 
     @Override public boolean clickMenuButton(Player p, int id) {
-        if (id != Pages.PREV && id != Pages.NEXT) return super.clickMenuButton(p, id);
+        if (!Session.enabled() || (id != Pages.PREV && id != Pages.NEXT)) return super.clickMenuButton(p, id);
         if (p != owner() || p.isSpectator() || p.level().isClientSide() || !p.isAlive()) return false;
         resetQuickCraft();
         return Pack.of(p.getInventory()).turn(p.getInventory(), id == Pages.NEXT ? 1 : -1);

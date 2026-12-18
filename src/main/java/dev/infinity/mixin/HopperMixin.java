@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import dev.infinity.ToolStacks;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
@@ -20,6 +22,7 @@ public abstract class HopperMixin {
     @Inject(method="tryMoveInItem", at=@At("HEAD"), cancellable=true)
     private static void limitDrop(Container from, Container to, ItemStack in, int slot, Direction side,
                                   CallbackInfoReturnable<ItemStack> ci) {
+        if (!Session.enabled()) return;
         int limit = Math.min(in.getMaxStackSize(), to.getMaxStackSize(in));
         if (limit <= 0) { ci.setReturnValue(in); return; }
         if (in.getCount() <= limit) return;

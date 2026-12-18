@@ -1,5 +1,7 @@
 package dev.infinity.mixin;
 
+import dev.infinity.Session;
+
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CountMixin {
     @Inject(method="itemCount", at=@At("HEAD"), cancellable=true)
     private void compact(Font font, ItemStack stack, int x, int y, String custom, CallbackInfo ci) {
+        if (!Session.enabled()) return;
         int count = stack.getCount();
         if (count < 100 || custom != null) return;
         ci.cancel();

@@ -1,0 +1,230 @@
+package probe;
+
+import dev.infinity.*;
+import dev.infinity.client.ClientPick;
+import java.util.*;
+import net.minecraft.client.gui.screens.inventory.*;
+import net.minecraft.client.input.*;
+import net.minecraft.client.multiplayer.*;
+import net.minecraft.client.player.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.*;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
+import net.minecraft.stats.StatsCounter;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+import static probe.Probe.*;
+
+final class MenuChecks {
+    // The headless harness has no Netty channel to deliver Fabric disconnect callbacks.
+    static void releaseFabricListener() throws Exception {
+        var hooks = Class.forName("net.fabricmc.fabric.impl.networking.client.ClientNetworkingImpl");
+        set(hooks, null, "currentPlayAddon", null);
+        set(hooks, null, "currentConfigurationAddon", null);
+    }
+
+    static ClientPacketListener connect(CommonListenerCookie cookie) throws Exception {
+        var listener = new ServerConfigurationPacketListenerImpl(server, new Back(),
+                net.minecraft.server.network.CommonListenerCookie.createInitial(cookie.localGameProfile(), false));
+        received.clear();
+        listener.startConfiguration();
+        // Fabric Networking can defer startConfiguration until the vanilla ping is answered.
+        for (var packet : List.copyOf(received))
+            if (packet instanceof ClientboundPingPacket ping) listener.handlePong(new ServerboundPongPacket(ping.getId()));
+        var hello = (ClientboundCustomPayloadPacket)received.stream().filter(p ->
+                p instanceof ClientboundCustomPayloadPacket q && q.payload() instanceof Session.Hello).findFirst().orElseThrow();
+        received.clear();
+        var modded = new Out();
+        var config = new ClientConfigurationPacketListenerImpl(mc, modded, cookie);
+        config.handleCustomPayload(wire(ClientboundCustomPayloadPacket.CONFIG_STREAM_CODEC, hello));
+        releaseFabricListener();
+        var first = new ClientPacketListener(mc, modded, cookie);
+        require(Session.enabled(), "configuration hello before menu construction");
+
+        var mismatch = new java.util.concurrent.atomic.AtomicBoolean();
+        var vanilla = new Out() {
+            @Override public void disconnect(Component reason) { mismatch.set(true); }
+            @Override public void send(Packet<?> packet) {
+                if (packet instanceof ServerboundCustomPayloadPacket p && p.payload() instanceof Supply.Request)
+                    throw new AssertionError("vanilla subscription");
+            }
+        };
+        releaseFabricListener();
+        var plain = new ClientPacketListener(mc, vanilla, cookie);
+        Session.leave(first);
+        require(!Session.enabled(), "different connection has no capability");
+        ClientPick.connect(plain);
+        mc.level = level = new World(plain);
+        var player = mc.player = new LocalPlayer(mc, level, plain, new StatsCounter(), new net.minecraft.client.ClientRecipeBook(),
+                Input.EMPTY, false, null, new ItemActivation());
+        plain.handleContainerContent(new ClientboundContainerSetContentPacket(0, 4,
+                Collections.nCopies(46, ItemStack.EMPTY), ItemStack.EMPTY));
+        require(!mismatch.get() && player.inventoryMenu.getStateId() == 4, "normal vanilla sync accepted");
+        var inv = player.getInventory();
+        var menu = player.inventoryMenu;
+        require(menu.slots.size() == 46 && menu.getInputGridSlots().size() == 4
+                && menu.getCraftSlots().getWidth() == 2 && menu.getSlot(0).y == 28 && menu.getSlot(1).x == 98,
+                "unmodded 2x2 and vanilla slot positions");
+        require(menu.getSlot(9).getMaxStackSize(new ItemStack(Items.MINECART)) == 1
+                && menu.getSlot(9).getMaxStackSize(new ItemStack(Items.STONE)) == 64, "vanilla stack limits");
+        var chest = ChestMenu.threeRows(4, inv);
+        inv.setItem(8, new ItemStack(Items.STONE, 60));
+        chest.getSlot(0).set(new ItemStack(Items.STONE, 32));
+        chest.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+        require(inv.getItem(8).getCount() == 64 && inv.getItem(7).getCount() == 28 && !chest.getSlot(0).hasItem(),
+                "vanilla shift transfer fills last hotbar slots");
+        set(net.minecraft.client.Minecraft.class, mc, "tutorial", shell(net.minecraft.client.tutorial.Tutorial.class));
+        chest.setCarried(new ItemStack(Items.STONE, 12));
+        chest.clicked(62, 0, ContainerInput.PICKUP, player);
+        require(inv.getItem(8).getCount() == 64 && chest.getCarried().getCount() == 12, "vanilla click cap");
+        plain.handleContainerContent(new ClientboundContainerSetContentPacket(0, 5,
+                Collections.nCopies(51, ItemStack.EMPTY), ItemStack.EMPTY));
+        require(mismatch.get() && inv.getItem(8).getCount() == 64, "legacy 51-slot sync stopped before any overwrite");
+        var scope = new java.util.concurrent.FutureTask<Boolean>(Session::enabled);
+        Thread.ofPlatform().start(scope);
+        require(scope.get(), "client fallback isolated from server thread");
+        releaseFabricListener();
+        var fresh = new Out();
+        new ClientConfigurationPacketListenerImpl(mc, fresh, cookie)
+                .handleCustomPayload(wire(ClientboundCustomPayloadPacket.CONFIG_STREAM_CODEC, hello));
+        releaseFabricListener();
+        var last = new ClientPacketListener(mc, fresh, cookie);
+        require(Session.enabled(), "modded to vanilla to modded in one process");
+        return last;
+    }
+
+    private static void deliver() {
+        var menu = cp.containerMenu;
+        for (var p : List.copyOf(received)) {
+            if (p instanceof ClientboundCustomPayloadPacket packet)
+                cp.connection.handleCustomPayload(wire(ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC, packet));
+            if (p instanceof ClientboundContainerSetContentPacket packet && packet.containerId() == menu.containerId) {
+                var data = wire(ClientboundContainerSetContentPacket.STREAM_CODEC, packet);
+                menu.initializeContents(data.stateId(), data.items(), data.carriedItem());
+            }
+            if (p instanceof ClientboundContainerSetSlotPacket packet && packet.getContainerId() == menu.containerId) {
+                var data = wire(ClientboundContainerSetSlotPacket.STREAM_CODEC, packet);
+                menu.setItem(data.getSlot(), data.getStateId(), data.getItem());
+            }
+            if (p instanceof ClientboundContainerSetDataPacket packet && packet.getContainerId() == menu.containerId)
+                menu.setData(packet.getId(), packet.getValue());
+        }
+        received.clear();
+        var a = Pack.of(sp.getInventory());
+        var b = Pack.of(cp.getInventory());
+        if (a.number() != b.number() || a.total() != b.total()) throw new AssertionError("container counters");
+        for (int i = 0; i < 36; i++)
+            if (!ItemStack.matches(cp.getInventory().getItem(i), sp.getInventory().getItem(i)))
+                throw new AssertionError("container slot " + i);
+    }
+
+    static void containers() throws Exception {
+        var inv = sp.getInventory();
+        require(cp.inventoryMenu.slots.size() == 51 && cp.inventoryMenu.getInputGridSlots().size() == 9,
+                "modded layout restored");
+        inv.clearContent();
+        for (int i = 0; i < 63; i++) inv.add(new ItemStack(Items.COBBLESTONE, Integer.MAX_VALUE));
+        inv.add(new ItemStack(Items.STONE, 127));
+        inv.setItem(43, new ItemStack(Items.DIRT, 1000));
+        sp.inventoryMenu.broadcastFullState();
+        sync();
+        int id = 1;
+        for (var factory : List.<java.util.function.BiFunction<Integer,net.minecraft.world.entity.player.Inventory,AbstractContainerMenu>>of(
+                ChestMenu::threeRows, ChestMenu::sixRows, ShulkerBoxMenu::new, FurnaceMenu::new, CraftingMenu::new,
+                HopperMenu::new, EnchantmentMenu::new)) {
+            var a = sp.containerMenu = factory.apply(id, inv);
+            var b = cp.containerMenu = factory.apply(id, cp.getInventory());
+            var init = net.minecraft.server.level.ServerPlayer.class.getDeclaredMethod("initMenu", AbstractContainerMenu.class);
+            init.setAccessible(true);
+            init.invoke(sp, a);
+            deliver();
+            var first = Session.rows(b, cp.getInventory());
+            require(first != null, "rows " + b.getClass().getSimpleName());
+            if (a instanceof ChestMenu) a.getSlot(0).set(new ItemStack(Items.APPLE, 5));
+            a.setCarried(new ItemStack(Items.GOLD_INGOT, 23));
+            a.broadcastChanges();
+            deliver();
+            mc.gameMode.handleInventoryButtonClick(id + 1, Pages.NEXT);
+            require(Pack.of(inv).number() == 1, "stale menu id ignored");
+            if (b instanceof ChestMenu chest) {
+                var ui = shell(ContainerScreen.class);
+                set(AbstractContainerScreen.class, ui, "menu", chest);
+                require(!ui.mouseScrolled(10, 20, 0, -1), "no paging over chest");
+                require(ui.mouseScrolled(first.x, first.y, 0, -1), "player rows scroll");
+                deliver();
+                var click = new MouseButtonEvent(first.x + 152, first.y - 9, new MouseButtonInfo(1, 0));
+                require(ui.mouseClicked(click, false) && ui.mouseReleased(click), "arrow press and release");
+            } else {
+                mc.gameMode.handleInventoryButtonClick(id, Pages.NEXT);
+                deliver();
+                mc.gameMode.handleInventoryButtonClick(id, Pages.NEXT);
+            }
+            deliver();
+            require(Pack.of(inv).number() == 3 && inv.getItem(9).is(Items.STONE)
+                    && a.getCarried().getCount() == 23 && inv.getItem(0).getCount() == Integer.MAX_VALUE,
+                    "page 3, carried and hotbar preserved");
+            if (a instanceof ChestMenu) {
+                require(a.getSlot(0).getItem().getCount() == 5, "chest contents preserved");
+                a.setCarried(ItemStack.EMPTY);
+                a.clicked(first.index, 0, ContainerInput.QUICK_MOVE, sp);
+                a.broadcastChanges();
+                deliver();
+                require(a.getSlot(1).getItem().getCount() == 64 && a.getSlot(2).getItem().getCount() == 63,
+                        "shift from page 3 at vanilla limits");
+                a.clicked(1, 0, ContainerInput.QUICK_MOVE, sp);
+                a.clicked(2, 0, ContainerInput.QUICK_MOVE, sp);
+                a.broadcastChanges();
+                deliver();
+                require(inv.getItem(9).getCount() == 127, "return to active page");
+            }
+            a.setCarried(ItemStack.EMPTY);
+            mc.gameMode.handleInventoryButtonClick(id, Pages.PREV);
+            deliver();
+            require(inv.getItem(9).is(Items.DIRT) && inv.getItem(9).getCount() == 1000, "page 2");
+            mc.gameMode.handleInventoryButtonClick(id, Pages.PREV);
+            deliver();
+            sp.doCloseContainer();
+            cp.containerMenu = cp.inventoryMenu;
+            sync();
+            ++id;
+        }
+        inv.clearContent();
+        for (int i = 0; i < 36; i++) inv.setItem(i, new ItemStack(Items.STONE, Integer.MAX_VALUE));
+        sp.inventoryMenu.broadcastFullState();
+        sync();
+        var chest = ChestMenu.threeRows(id, inv);
+        sp.containerMenu = chest;
+        cp.containerMenu = ChestMenu.threeRows(id, cp.getInventory());
+        var init = net.minecraft.server.level.ServerPlayer.class.getDeclaredMethod("initMenu", AbstractContainerMenu.class);
+        init.setAccessible(true);
+        init.invoke(sp, chest);
+        deliver();
+        chest.getSlot(0).set(new ItemStack(Items.EMERALD, 51));
+        chest.clicked(0, 0, ContainerInput.QUICK_MOVE, sp);
+        chest.broadcastChanges();
+        deliver();
+        require(!chest.getSlot(0).hasItem() && Pack.of(cp.getInventory()).total() == 2,
+                "full inventory grows while chest is open");
+        mc.gameMode.handleInventoryButtonClick(id, Pages.NEXT);
+        deliver();
+        require(cp.getInventory().getItem(9).getCount() == 51 && inv.getItem(9).is(Items.EMERALD),
+                "newly created page immediately available");
+        mc.gameMode.handleInventoryButtonClick(id, Pages.NEXT);
+        deliver();
+        require(Pack.of(inv).number() == 2, "page boundary");
+        sp.doCloseContainer();
+        cp.containerMenu = cp.inventoryMenu;
+        sync();
+        require(Pack.of(cp.getInventory()).number() == 2 && cp.getInventory().getItem(9).getCount() == 51,
+                "selected page survives close");
+        cp.connection.handleCustomPayload(wire(ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC,
+                new ClientboundCustomPayloadPacket(new Session.PageInfo(id, 1, 1))));
+        require(Pack.of(cp.getInventory()).number() == 2, "stale page updates ignored");
+        inv.clearContent();
+        sp.inventoryMenu.broadcastFullState();
+        sync();
+    }
+}

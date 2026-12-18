@@ -15,7 +15,7 @@ public final class Build {
     private static final Path BUILD = ROOT.resolve("build");
     private static final Path CACHE = BUILD.resolve("cache");
     private static final String SEP = File.pathSeparator;
-    private static final String MOD = "infinity-inventory-1.0.0-beta.4+26.3.jar";
+    private static final String MOD = "infinity-inventory-1.0.0-beta.5+26.3.jar";
 
     private static String hash(Path file) throws Exception {
         var sha = MessageDigest.getInstance("SHA-256");

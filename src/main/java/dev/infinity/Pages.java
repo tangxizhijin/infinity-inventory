@@ -36,6 +36,12 @@ public final class Pages {
     public int total() { return Math.max(remoteCount, rows.size()); }
     public int hiddenSize() { return (rows.size() - 1) * SIZE; }
 
+    public void receive(int number, int total) {
+        if (number < 1 || number > total || total > Integer.MAX_VALUE / SIZE || rows.size() != 1) return;
+        remoteCount = total;
+        current = number - 1;
+    }
+
     // Split the two page counters over four vanilla signed-short data packets.
     public DataSlot word(boolean count, int shift) {
         return new DataSlot() {
