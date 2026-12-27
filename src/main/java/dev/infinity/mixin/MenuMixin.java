@@ -107,6 +107,15 @@ public abstract class MenuMixin {
             setCarried(target.safeInsert(getCarried(), button == 1 ? 1 : getCarried().getCount()));
             return;
         }
+        boolean cutterResult = index == StonecutterMenu.RESULT_SLOT
+                && menu instanceof StonecutterMenu cutter && PocketCutter.active(cutter);
+        if (cutterResult && action == ContainerInput.QUICK_MOVE) {
+            // Avoid running vanilla's per-result loop on either side.
+            ci.cancel();
+            if ((button == 0 || button == 1) && menu instanceof PocketCutter portable)
+                portable.quickMoveStack(player, index);
+            return;
+        }
         if (index == 0 && action == ContainerInput.QUICK_MOVE && (button == 0 || button == 1)
                 && (menu instanceof InventoryMenu || menu instanceof CraftingMenu)) {
             ci.cancel();
@@ -115,7 +124,7 @@ public abstract class MenuMixin {
         }
         // Vanilla Ctrl+Q on a result repeats until the recipe disappears.
         // A large portable grid would lock the game thread. Drop one result.
-        if (action == ContainerInput.THROW && button == 1 && index == 0 && menu instanceof InventoryMenu) {
+        if (action == ContainerInput.THROW && button == 1 && (cutterResult || index == 0 && menu instanceof InventoryMenu)) {
             ci.cancel();
             menu.clicked(index, 0, ContainerInput.THROW, player);
             return;
@@ -125,13 +134,6 @@ public abstract class MenuMixin {
             // Vanilla uses (count + 1) / 2, which wraps at INT_MAX.
             setCarried(target.safeTake(1 + Integer.MAX_VALUE / 2, Integer.MAX_VALUE, player));
             ci.cancel();
-        }
-        if (action == ContainerInput.SWAP && button == 40
-                && target.getItem().getCount() > target.getItem().getMaxStackSize()) {
-            ci.cancel();
-            if (!target.mayPickup(player) || !player.getInventory().getItem(40).isEmpty()) return;
-            int limit = target.getItem().getMaxStackSize();
-            player.getInventory().setItem(40, target.safeTake(limit, limit, player));
         }
     }
 }

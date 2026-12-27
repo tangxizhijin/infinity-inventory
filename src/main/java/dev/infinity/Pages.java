@@ -103,8 +103,12 @@ public final class Pages {
         if (in.isEmpty()) return false;
         int was = in.getCount();
         if (preferred != -1) {
-            if (preferred >= 0 && preferred < 36) insert(inv, preferred, in, exclude, true);
+            if ((preferred >= 0 && preferred < 36) || preferred == Inventory.SLOT_OFFHAND)
+                insert(inv, preferred, in, exclude, true);
         } else {
+            // Top up the player's chosen offhand item first, without equipping random drops.
+            // insert skips the source itself (e.g. shift-clicking the offhand out).
+            insert(inv, Inventory.SLOT_OFFHAND, in, exclude, false);
             int end = 36 + hiddenSize();
             int empty = -1;
             for (int n = 0; n < end && !in.isEmpty(); ++n) {

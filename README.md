@@ -1,10 +1,10 @@
 # Infinity Inventory · 无限背包
 
-**Minecraft Java 26.3 · Fabric · Beta 5**　[English](docs/README.en.md)
+**Minecraft Java 26.3 · Fabric · 2.1**　[English](docs/README.en.md)
 
-背包可以按需加页，每格最多存放 **2,147,483,647** 件物品。玩家随身有一个 3×3 合成台。箱子和放在地上的工作台仍使用原版堆叠上限。
+背包可以按需加页，每格最多存放 **2,147,483,647** 件物品。按 E 可使用随身 3×3 合成台、切石机。箱子和放在地上的工作台仍使用原版堆叠上限。
 
-[下载 Beta 5](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v1.0.0-beta.5%2B26.3) · [操作与兼容说明](docs/GUIDE.md) · [更新记录](CHANGELOG.md) · [26.3 源码](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [构建与测试](docs/BUILD.md)
+[下载 2.1](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v2.1.0%2B26.3) · [操作与兼容说明](docs/GUIDE.md) · [更新记录](CHANGELOG.md) · [26.3 源码](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [构建与测试](docs/BUILD.md)
 
 ## 安装
 
@@ -14,19 +14,26 @@
 
 基础功能无需 Fabric API。投影和打印机为可选客户端模组。
 
-## Beta 5 联机说明
+## 2.1 更新 · 随身切石机与副手补充
+
+- **随身切石机**　生存背包里点击配方书下方的切石机图标。选好配方后，左键加工一次，Shift＋左键一次加工输入格内的全部材料。点击工作台图标切回，未用的材料和鼠标上的物品自动退回。
+- **大批量加工**　随身切石机输入格最多放 2,147,483,647 件。加工这么多石头可得到 4,294,967,294 个石台阶，自动分成两格。地面切石机仍按原版上限接收物品。
+- **副手优先补充**　包含此前本地 Beta 6 的副手改进。按 F 可整组交换，副手留一件即可优先接收同类拾取物和批量合成产物。空副手保持空闲。
+- **IPN 布局**　调整了合成格、容器翻页按钮和连续合成复选框的位置。已用 Inventory Profiles Next 2.3.8 和 libIPN 6.9.0 验证默认控件区域。
+
+## 联机说明
 
 **客户端可以保留同一份 JAR，切换服务器时会自动重新识别。**
 
 | 游戏环境 | 进入世界后的效果 |
 | --- | --- |
 | 单人游戏 | 启用扩展背包和随身 3×3 合成台。 |
-| 服务端安装 Beta 5 | 服务端和所有客户端一起更新到 Beta 5，启用完整功能。 |
+| 服务端安装 2.1 | 服务端和所有客户端一起更新到 2.1，启用完整功能。 |
 | 服务端没有无限背包 | 自动恢复原版 2×2 合成栏、物品上限、拖动与 Shift 转移。 |
 | 服务端仍用 Beta 4 或更早版本 | 旧版没有登录声明，请先同步升级。[查看版本不匹配说明](docs/GUIDE.md#联机识别) |
 
 > [!WARNING]
-> Beta 5 沿用本项目 26.3 Beta 4 的存档格式。暂不支持自动迁移旧版 Inventory Mod 的扩展格。带着扩展页或超量堆叠直接卸载并保存，可能丢失物品。请先看[升级和卸载步骤](docs/GUIDE.md#升级和卸载)。
+> 升级前请备份整个存档。退回 Beta 5 或更早版本前，请先把副手物品减至原版上限并保存。暂不支持自动迁移旧版 Inventory Mod 的扩展格。带着扩展页或超量堆叠直接卸载并保存，可能丢失物品。请先看[升级和卸载步骤](docs/GUIDE.md#升级和卸载)。
 
 ## 常用操作
 

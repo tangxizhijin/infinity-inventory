@@ -259,6 +259,7 @@ public class Probe {
             null,
             Map.of(),
             false);
+    set(Minecraft.class, mc, "gui", shell(net.minecraft.client.gui.Gui.class));
     var listener = MenuChecks.connect(cookie);
     mc.gameMode = new MultiPlayerGameMode(mc, listener);
     mc.level = level = new World(listener);
@@ -276,7 +277,6 @@ public class Probe {
                 null,
                 new ItemActivation());
     mc.gameMode.setLocalMode(GameType.SURVIVAL, null);
-    set(Minecraft.class, mc, "gui", shell(net.minecraft.client.gui.Gui.class));
     System.out.println("client ready " + cp.getInventory().getContainerSize());
     InventoryUtils.setPickBlockableSlots(
         fi.dy.masa.litematica.config.Configs.Generic.PICK_BLOCKABLE_SLOTS.getStringValue());
@@ -319,6 +319,7 @@ public class Probe {
     if (s.number() != c.number() || s.total() != c.total() || c.hiddenSize() != 0)
       throw new AssertionError(
           "sync " + s.number() + "/" + s.total() + " " + c.number() + "/" + c.total());
+    if (!ItemStack.matches(cp.getOffhandItem(), sp.getOffhandItem())) throw new AssertionError("sync offhand");
     for (int i = 0; i < 36; i++)
       if (!ItemStack.matches(cp.getInventory().getItem(i), sp.getInventory().getItem(i)))
         throw new AssertionError("sync slot " + i);

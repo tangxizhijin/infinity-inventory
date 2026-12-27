@@ -70,6 +70,13 @@ final class MenuChecks {
                 "unmodded 2x2 and vanilla slot positions");
         require(menu.getSlot(9).getMaxStackSize(new ItemStack(Items.MINECART)) == 1
                 && menu.getSlot(9).getMaxStackSize(new ItemStack(Items.STONE)) == 64, "vanilla stack limits");
+        inv.setItem(0, new ItemStack(Items.STONE, 2));
+        inv.setItem(40, new ItemStack(Items.STONE, 20));
+        inv.add(new ItemStack(Items.STONE, 3));
+        require(menu.getSlot(45).getMaxStackSize(new ItemStack(Items.STONE)) == 64
+                && inv.getItem(0).getCount() == 5 && inv.getItem(40).getCount() == 20,
+                "unmodded server keeps vanilla offhand limits and selected-slot priority");
+        inv.clearContent();
         var chest = ChestMenu.threeRows(4, inv);
         inv.setItem(8, new ItemStack(Items.STONE, 60));
         chest.getSlot(0).set(new ItemStack(Items.STONE, 32));
@@ -99,6 +106,8 @@ final class MenuChecks {
     private static void deliver() {
         var menu = cp.containerMenu;
         for (var p : List.copyOf(received)) {
+            if (p instanceof ClientboundSetPlayerInventoryPacket packet)
+                cp.connection.handleSetPlayerInventory(wire(ClientboundSetPlayerInventoryPacket.STREAM_CODEC, packet));
             if (p instanceof ClientboundCustomPayloadPacket packet)
                 cp.connection.handleCustomPayload(wire(ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC, packet));
             if (p instanceof ClientboundContainerSetContentPacket packet && packet.containerId() == menu.containerId) {
@@ -116,12 +125,124 @@ final class MenuChecks {
         var a = Pack.of(sp.getInventory());
         var b = Pack.of(cp.getInventory());
         if (a.number() != b.number() || a.total() != b.total()) throw new AssertionError("container counters");
+        if (!ItemStack.matches(cp.getOffhandItem(), sp.getOffhandItem())) throw new AssertionError("container offhand");
         for (int i = 0; i < 36; i++)
             if (!ItemStack.matches(cp.getInventory().getItem(i), sp.getInventory().getItem(i)))
                 throw new AssertionError("container slot " + i);
     }
 
+    private static void ipn(AbstractContainerScreen<?> screen) throws Exception {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("inventoryprofilesnext")) return;
+        var group = Class.forName("org.anti_ad.mc.ipnext.gui.inject.SortingButtonCollectionWidget");
+        var hints = Class.forName("org.anti_ad.mc.ipnext.integration.HintClassData");
+        var widget = Class.forName("org.anti_ad.mc.common.gui.widgets.Widget");
+        Object root = group.getConstructor(AbstractContainerScreen.class, hints)
+                .newInstance(screen, hints.getConstructor().newInstance());
+        widget.getMethod("setWidth", int.class).invoke(root, 176);
+        widget.getMethod("setHeight", int.class).invoke(root, 166);
+        group.getMethod("init").invoke(root);
+        var reserved = new ArrayList<java.awt.Rectangle>();
+        for (Slot slot : screen.getMenu().slots)
+            reserved.add(new java.awt.Rectangle(slot.x - 1, slot.y - 1, 18, 18));
+        for (var element : screen.children())
+            if (element instanceof net.minecraft.client.gui.components.Button button)
+                reserved.add(new java.awt.Rectangle(button.getX(), button.getY(), button.getWidth(), button.getHeight()));
+        if (screen instanceof InventoryScreen) reserved.add(new java.awt.Rectangle(95, 4, 76, 10));
+        else {
+            reserved.add(new java.awt.Rectangle(58, 71, 60, 11));
+            reserved.add(new java.awt.Rectangle(51, 14, 81, 54));
+        }
+        int checked = 0;
+        for (Object child : (List<?>)widget.getMethod("getChildren").invoke(root)) {
+            int x = (int)widget.getMethod("getLeft").invoke(child);
+            int y = (int)widget.getMethod("getTop").invoke(child);
+            int w = (int)widget.getMethod("getWidth").invoke(child);
+            int h = (int)widget.getMethod("getHeight").invoke(child);
+            boolean visible = (boolean)widget.getMethod("getVisible").invoke(child);
+            if (!visible || w <= 0 || h <= 0) continue;
+            var box = new java.awt.Rectangle(x, y, w, h);
+            if (reserved.stream().anyMatch(box::intersects))
+                throw new AssertionError("IPN overlap " + child.getClass().getSimpleName() + " " + box);
+            checked++;
+        }
+        require(checked >= 3, "IPN layout " + screen.getClass().getSimpleName() + " checked " + checked);
+    }
+
+    static void cutter() throws Exception {
+        var recipes = server.getRecipeManager();
+        cp.connection.handleUpdateRecipes(wire(ClientboundUpdateRecipesPacket.STREAM_CODEC,
+                new ClientboundUpdateRecipesPacket(recipes.getSynchronizedItemProperties(),
+                        recipes.getSynchronizedStonecutterRecipes())));
+        var inv = sp.getInventory();
+        inv.clearContent();
+        inv.setItem(9, new ItemStack(Items.STONE, 1200000000));
+        sp.inventoryMenu.broadcastFullState();
+        sync();
+        var inventory = new InventoryScreen(cp);
+        inventory.width = 176;
+        inventory.height = 166;
+        var inventoryInit = InventoryScreen.class.getDeclaredMethod("init");
+        inventoryInit.setAccessible(true);
+        inventoryInit.invoke(inventory);
+        var button = inventory.children().stream().filter(dev.infinity.client.SwitchButton.class::isInstance)
+                .map(dev.infinity.client.SwitchButton.class::cast).findFirst().orElseThrow();
+        require(button.getX() == 75 && button.getY() == 42, "switch between book and offhand");
+        ipn(inventory);
+        button.onPress(new MouseButtonEvent(78, 48, new MouseButtonInfo(1, 0)));
+        var open = wire(ClientboundOpenScreenPacket.STREAM_CODEC, (ClientboundOpenScreenPacket)received.stream()
+                .filter(ClientboundOpenScreenPacket.class::isInstance).findFirst().orElseThrow());
+        var a = (PocketCutter)sp.containerMenu;
+        var b = new StonecutterMenu(open.getContainerId(), cp.getInventory());
+        cp.containerMenu = b;
+        var ui = new StonecutterScreen(b, cp.getInventory(), open.getTitle());
+        require(PocketCutter.active(b), "portable flag survives network title");
+        var init = ui.getClass().getDeclaredMethod("init");
+        init.setAccessible(true);
+        ui.width = 176;
+        ui.height = 166;
+        init.invoke(ui);
+        ipn(ui);
+        require(ui.children().stream().anyMatch(c -> c instanceof dev.infinity.client.SwitchButton sw
+                && sw.getX() == 18 && sw.getY() == 51), "return button below input");
+        deliver();
+        b.clicked(2, 0, ContainerInput.QUICK_MOVE, cp);
+        a.clicked(2, 0, ContainerInput.QUICK_MOVE, sp);
+        a.broadcastChanges();
+        deliver();
+        require(b.getSlot(0).getItem().getCount() == 1200000000 && b.hasInputItem()
+                && b.getNumberOfVisibleRecipes() == a.getNumberOfVisibleRecipes(), "portable input and recipe sync");
+        int selected = 0;
+        while (selected < a.getNumberOfVisibleRecipes()) {
+            b.clickMenuButton(cp, selected);
+            mc.gameMode.handleInventoryButtonClick(a.containerId, selected);
+            deliver();
+            if (b.getSlot(1).getItem().is(Items.STONE_SLAB)) break;
+            selected++;
+        }
+        require(selected < a.getNumberOfVisibleRecipes(), "network slab preview");
+        b.clicked(1, 0, ContainerInput.QUICK_MOVE, cp);
+        require(b.getSlot(0).hasItem(), "no local per-craft prediction");
+        a.clicked(1, 0, ContainerInput.QUICK_MOVE, sp);
+        deliver();
+        require(!b.getSlot(0).hasItem() && !b.getSlot(1).hasItem() && total(Items.STONE_SLAB) == 2400000000L,
+                "batch results synced across slots");
+        a.getSlot(0).set(new ItemStack(Items.STONE, 70000));
+        a.setCarried(new ItemStack(Items.GRAVEL, 4000));
+        a.broadcastChanges();
+        deliver();
+        cp.containerMenu = cp.inventoryMenu;
+        sp.connection.handleContainerClose(wire(ServerboundContainerClosePacket.STREAM_CODEC,
+                new ServerboundContainerClosePacket(a.containerId)));
+        sync();
+        require(total(Items.STONE) == 70000 && total(Items.GRAVEL) == 4000, "close syncs input and cursor");
+        inv.clearContent();
+        sp.inventoryMenu.broadcastFullState();
+        sync();
+        System.out.println("PASS portable cutter menu, button and recipe sync");
+    }
+
     static void containers() throws Exception {
+        cutter();
         var inv = sp.getInventory();
         require(cp.inventoryMenu.slots.size() == 51 && cp.inventoryMenu.getInputGridSlots().size() == 9,
                 "modded layout restored");
@@ -155,7 +276,7 @@ final class MenuChecks {
                 require(!ui.mouseScrolled(10, 20, 0, -1), "no paging over chest");
                 require(ui.mouseScrolled(first.x, first.y, 0, -1), "player rows scroll");
                 deliver();
-                var click = new MouseButtonEvent(first.x + 152, first.y - 9, new MouseButtonInfo(1, 0));
+                var click = new MouseButtonEvent(first.x + 102, first.y - 9, new MouseButtonInfo(1, 0));
                 require(ui.mouseClicked(click, false) && ui.mouseReleased(click), "arrow press and release");
             } else {
                 mc.gameMode.handleInventoryButtonClick(id, Pages.NEXT);
@@ -202,6 +323,18 @@ final class MenuChecks {
         init.setAccessible(true);
         init.invoke(sp, chest);
         deliver();
+        inv.setItem(40, new ItemStack(Items.DIAMOND, Integer.MAX_VALUE - 64));
+        chest.broadcastChanges();
+        deliver();
+        chest.getSlot(0).set(new ItemStack(Items.DIAMOND, 64));
+        chest.clicked(0, 0, ContainerInput.QUICK_MOVE, sp);
+        chest.broadcastChanges();
+        deliver();
+        require(cp.getOffhandItem().getCount() == Integer.MAX_VALUE && !chest.getSlot(0).hasItem()
+                && Pack.of(cp.getInventory()).total() == 1, "open chest fills offhand before growing a page");
+        for (int i = 0; i < 100; i++) chest.broadcastChanges();
+        require(received.stream().noneMatch(p -> p instanceof ClientboundSetPlayerInventoryPacket),
+                "no repeated idle offhand packets");
         chest.getSlot(0).set(new ItemStack(Items.EMERALD, 51));
         chest.clicked(0, 0, ContainerInput.QUICK_MOVE, sp);
         chest.broadcastChanges();
@@ -218,6 +351,8 @@ final class MenuChecks {
         sp.doCloseContainer();
         cp.containerMenu = cp.inventoryMenu;
         sync();
+        require(cp.getOffhandItem().getCount() == Integer.MAX_VALUE,
+                "full offhand preserved after paging and closing");
         require(Pack.of(cp.getInventory()).number() == 2 && cp.getInventory().getItem(9).getCount() == 51,
                 "selected page survives close");
         cp.connection.handleCustomPayload(wire(ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC,

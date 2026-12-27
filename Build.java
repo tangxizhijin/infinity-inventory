@@ -15,7 +15,7 @@ public final class Build {
     private static final Path BUILD = ROOT.resolve("build");
     private static final Path CACHE = BUILD.resolve("cache");
     private static final String SEP = File.pathSeparator;
-    private static final String MOD = "infinity-inventory-1.0.0-beta.5+26.3.jar";
+    private static final String MOD = "infinity-inventory-2.1.0+26.3.jar";
 
     private static String hash(Path file) throws Exception {
         var sha = MessageDigest.getInstance("SHA-256");
@@ -76,6 +76,16 @@ public final class Build {
         Path mods = Files.createDirectory(dir.resolve("mods"));
         Path tests = Files.createDirectory(dir.resolve("tests"));
         Files.copy(artifact, mods.resolve(MOD));
+        // Optional IPN layout test. Only copy the three integration dependencies.
+        String ipn = System.getProperty("ipnMods");
+        if (ipn != null) {
+            try (var files = Files.list(Path.of(ipn))) {
+                var jars = files.filter(p -> p.getFileName().toString()
+                        .matches("(InventoryProfilesNext|libIPN|fabric-language-kotlin)-.*[.]jar")).toList();
+                if (jars.size() != 3) throw new IOException("Expected IPN, libIPN and Fabric Language Kotlin");
+                for (Path jar : jars) Files.copy(jar, mods.resolve(jar.getFileName()));
+            }
+        }
         String cp = client + libraries;
         String compileMods = SEP + artifact + SEP + printer;
         for (String line : Files.readAllLines(ROOT.resolve("src/compat/compat.lock"))) {

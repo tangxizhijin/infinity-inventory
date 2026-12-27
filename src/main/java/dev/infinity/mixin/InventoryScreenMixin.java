@@ -1,6 +1,9 @@
 package dev.infinity.mixin;
 
 import dev.infinity.Session;
+import dev.infinity.PocketCutter;
+import dev.infinity.client.SwitchButton;
+import net.minecraft.world.item.Items;
 
 import dev.infinity.Pack;
 import dev.infinity.Pages;
@@ -26,20 +29,35 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
         super(m, book, inv, title);
     }
 
+    @Unique private SwitchButton infinity$cutter;
+
+    @Inject(method="init", at=@At("TAIL"))
+    private void switchButton(CallbackInfo ci) {
+        if (!Session.enabled() || minecraft.player == null || minecraft.player.hasInfiniteMaterials()
+                || minecraft.player.isSpectator()) return;
+        infinity$cutter = addRenderableWidget(new SwitchButton(leftPos + 75, topPos + 42, Items.STONECUTTER,
+                Component.translatable("infinity_inventory.to_cutting"), () -> infinity$sendButton(PocketCutter.OPEN)));
+    }
+
+    @Inject(method="onRecipeBookButtonClick", at=@At("TAIL"))
+    private void alignButton(CallbackInfo ci) {
+        if (infinity$cutter != null) infinity$cutter.setPosition(leftPos + 75, topPos + 42);
+    }
+
     @Inject(method="getRecipeBookButtonPosition", at=@At("HEAD"), cancellable=true)
     private void moveBook(CallbackInfoReturnable<ScreenPosition> ci) {
         if (!Session.enabled()) return;
-        ci.setReturnValue(new ScreenPosition(leftPos + 74, topPos + 26));
+        ci.setReturnValue(new ScreenPosition(leftPos + 75, topPos + 22));
     }
 
     @Inject(method="extractBackground", at=@At("TAIL"))
     private void grid(GuiGraphicsExtractor g, int mx, int my, float tick, CallbackInfo ci) {
         if (!Session.enabled()) return;
-        g.fill(leftPos + 95, topPos + 5, leftPos + 172, topPos + 79, 0xffc6c6c6);
+        g.fill(leftPos + 95, topPos + 4, leftPos + 172, topPos + 79, 0xffc6c6c6);
         for (var slot : menu.getInputGridSlots()) infinity$well(g, leftPos + slot.x, topPos + slot.y);
-        infinity$well(g, leftPos + 154, topPos + 41);
-        g.fill(leftPos + 149, topPos + 48, leftPos + 153, topPos + 50, 0xff686868);
-        g.fill(leftPos + 150, topPos + 47, leftPos + 152, topPos + 51, 0xff686868);
+        infinity$well(g, leftPos + 154, topPos + 34);
+        g.fill(leftPos + 149, topPos + 41, leftPos + 153, topPos + 43, 0xff686868);
+        g.fill(leftPos + 150, topPos + 40, leftPos + 152, topPos + 44, 0xff686868);
     }
 
     @Unique private static void infinity$well(GuiGraphicsExtractor g, int x, int y) {
@@ -56,26 +74,26 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
         String text = pages.number() + " / " + pages.total();
         if (font.width(text) > 45) text = pages.number() + "/" + pages.total();
         if (font.width(text) > 45) text = Integer.toString(pages.number());
-        g.text(font, text, 133 - font.width(text) / 2, 9, 0xff323232, false);
+        g.text(font, text, 133 - font.width(text) / 2, 5, 0xff323232, false);
         infinity$arrow(g, 95, "<", pages.number() > 1, mx, my);
         infinity$arrow(g, 158, ">", pages.number() < pages.total(), mx, my);
     }
 
     @Unique private void infinity$arrow(GuiGraphicsExtractor g, int x, String mark, boolean enabled, int mx, int my) {
-        boolean hover = enabled && isHovering(x, 6, 13, 13, mx, my);
-        g.fill(x, 6, x + 13, 19, enabled ? 0xff454545 : 0xffaaaaaa);
-        g.fill(x + 1, 7, x + 12, 18, hover ? 0xff597fa1 : enabled ? 0xff737373 : 0xffbdbdbd);
-        g.text(font, mark, x + 4, 9, enabled ? 0xffffffff : 0xff858585, false);
+        boolean hover = enabled && isHovering(x, 4, 13, 10, mx, my);
+        g.fill(x, 4, x + 13, 14, enabled ? 0xff454545 : 0xffaaaaaa);
+        g.fill(x + 1, 5, x + 12, 13, hover ? 0xff597fa1 : enabled ? 0xff737373 : 0xffbdbdbd);
+        g.text(font, mark, x + 4, 5, enabled ? 0xffffffff : 0xff858585, false);
     }
 
-    @Unique private void infinity$page(int button) {
+    @Unique private void infinity$sendButton(int button) {
         if (!isQuickCrafting && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (Session.enabled() && event.button() == 1) {
-            if (isHovering(95, 6, 13, 13, event.x(), event.y())) { infinity$page(Pages.PREV); return true; }
-            if (isHovering(158, 6, 13, 13, event.x(), event.y())) { infinity$page(Pages.NEXT); return true; }
+            if (isHovering(95, 4, 13, 10, event.x(), event.y())) { infinity$sendButton(Pages.PREV); return true; }
+            if (isHovering(158, 4, 13, 10, event.x(), event.y())) { infinity$sendButton(Pages.NEXT); return true; }
         }
         return super.mouseClicked(event, twice);
     }
@@ -83,7 +101,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (super.mouseScrolled(x, y, dx, dy)) return true;
         if (Session.enabled() && dy != 0 && isHovering(7, 83, 162, 54, x, y)) {
-            infinity$page(dy > 0 ? Pages.PREV : Pages.NEXT);
+            infinity$sendButton(dy > 0 ? Pages.PREV : Pages.NEXT);
             return true;
         }
         return false;

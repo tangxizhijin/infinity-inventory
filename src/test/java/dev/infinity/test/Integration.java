@@ -205,7 +205,7 @@ public final class Integration {
         inv.clearContent();
         inv.setItem(9, new ItemStack(Items.STONE, 1024));
         menu.clicked(9, 40, ContainerInput.SWAP, player);
-        check(inv.getItem(40).getCount() == 64 && inv.getItem(9).getCount() == 960, "offhand cap");
+        check(inv.getItem(40).getCount() == 1024 && inv.getItem(9).isEmpty(), "whole stack to offhand");
         inv.clearContent();
         var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), player.registryAccess());
         var creative = net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket.STREAM_CODEC;
@@ -238,6 +238,8 @@ public final class Integration {
         check(true, "500 deterministic randomized drag conservation tests");
         DurabilityChecks.run(player);
         testRightClick(player);
+        OffhandChecks.run(player);
+        CutterChecks.run(player);
         SupplyChecks.run(server);
         server.close();
     }

@@ -133,8 +133,14 @@ final class DurabilityChecks {
         check(inv.getItem(9).getCount() == 12 && life(inv.getItem(9)) == 12L * full - 55, "chest roundtrip conserves durability");
 
         menu.clicked(9, 40, ContainerInput.SWAP, p);
+        check(inv.getItem(40).getDamageValue() == 55 && inv.getItem(40).getCount() == 12
+                && inv.getItem(9).isEmpty(), "offhand takes whole tool stack with one worn head");
+        // Put eleven pristine spares back in the pack for the next grid merge.
+        menu.clicked(45, 0, ContainerInput.PICKUP, p);
+        menu.clicked(45, 1, ContainerInput.PICKUP, p);
+        menu.clicked(9, 0, ContainerInput.PICKUP, p);
         check(inv.getItem(40).getDamageValue() == 55 && inv.getItem(40).getCount() == 1
-                && inv.getItem(9).getCount() == 11 && !inv.getItem(9).isDamaged(), "offhand takes active tool without copying wear");
+                && inv.getItem(9).getCount() == 11 && !inv.getItem(9).isDamaged(), "offhand split conserves wear");
         menu.setCarried(picks(2, 20));
         menu.clicked(50, 0, ContainerInput.PICKUP, p);
         menu.setCarried(picks(3, 0));

@@ -25,11 +25,11 @@ public abstract class ContainerPagesMixin {
         return Session.rows(menu, p.getInventory());
     }
 
-    // Use the strip above the player's three rows, inside the window.
+    // Use the strip above the player's three rows, between the label and IPN's buttons.
     @Unique private boolean infinity$fits(Slot first) {
         for (Slot slot : menu.slots)
             if (slot.y < first.y - 1 && slot.y + 16 > first.y - 13
-                    && slot.x < first.x + 160 && slot.x + 16 > first.x + 88) return false;
+                    && slot.x < first.x + 110 && slot.x + 16 > first.x + 50) return false;
         return true;
     }
 
@@ -41,12 +41,12 @@ public abstract class ContainerPagesMixin {
         if (first == null || !infinity$fits(first)) return;
         var mc = Minecraft.getInstance();
         Pages pages = Pack.of(mc.player.getInventory());
-        int x = first.x + 88, y = first.y - 13;
+        int x = first.x + 50, y = first.y - 13;
         String label = pages.number() + "/" + pages.total();
-        if (mc.font.width(label) > 44) label = Integer.toString(pages.number());
-        g.text(mc.font, label, x + 36 - mc.font.width(label) / 2, y + 2, 0xff404040, false);
+        if (mc.font.width(label) > 32) label = Integer.toString(pages.number());
+        g.text(mc.font, label, x + 30 - mc.font.width(label) / 2, y + 2, 0xff404040, false);
         infinity$arrow(g, x, y, "<", pages.number() > 1, mx, my);
-        infinity$arrow(g, x + 60, y, ">", pages.number() < pages.total(), mx, my);
+        infinity$arrow(g, x + 48, y, ">", pages.number() < pages.total(), mx, my);
     }
 
     @Unique private void infinity$arrow(GuiGraphicsExtractor g, int x, int y, String text, boolean enabled, int mx, int my) {
@@ -78,7 +78,7 @@ public abstract class ContainerPagesMixin {
         Slot first = infinity$rows();
         if (first == null || !infinity$fits(first)) return;
         for (int n = 0; n < 2; n++) {
-            if (isHovering(first.x + 88 + 60 * n, first.y - 13, 12, 11, event.x(), event.y())) {
+            if (isHovering(first.x + 50 + 48 * n, first.y - 13, 12, 11, event.x(), event.y())) {
                 infinity$pressed = true;
                 infinity$request(n == 0 ? Pages.PREV : Pages.NEXT);
                 ci.setReturnValue(true);

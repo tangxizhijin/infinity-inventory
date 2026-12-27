@@ -1,6 +1,8 @@
 package dev.infinity.mixin;
 
 import dev.infinity.Session;
+import dev.infinity.PocketCutter;
+import net.minecraft.server.level.ServerPlayer;
 
 import dev.infinity.GridSlot;
 import dev.infinity.Pack;
@@ -23,7 +25,7 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
 
     @ModifyArg(method="<init>", index=2, at=@At(value="INVOKE",
             target="Lnet/minecraft/world/inventory/InventoryMenu;addResultSlot(Lnet/minecraft/world/entity/player/Player;II)Lnet/minecraft/world/inventory/Slot;"))
-    private int outputY(int old) { return Session.enabled() ? 41 : old; }
+    private int outputY(int old) { return Session.enabled() ? 34 : old; }
 
     @Redirect(method="<init>", at=@At(value="INVOKE",
             target="Lnet/minecraft/world/inventory/InventoryMenu;addCraftingGridSlots(II)V"))
@@ -73,6 +75,14 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
     }
 
     @Override public boolean clickMenuButton(Player p, int id) {
+        if (Session.enabled() && id == PocketCutter.OPEN) {
+            if (!(p instanceof ServerPlayer server) || p != owner() || p.containerMenu != this
+                    || p.isSpectator() || p.hasInfiniteMaterials() || !p.isAlive()) return false;
+            resetQuickCraft();
+            removed(p);
+            broadcastChanges();
+            return PocketCutter.open(server);
+        }
         if (!Session.enabled() || (id != Pages.PREV && id != Pages.NEXT)) return super.clickMenuButton(p, id);
         if (p != owner() || p.isSpectator() || p.level().isClientSide() || !p.isAlive()) return false;
         resetQuickCraft();

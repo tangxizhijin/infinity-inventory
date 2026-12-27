@@ -24,9 +24,17 @@ public abstract class InventoryMixin implements Pack {
     @Inject(method="add(ILnet/minecraft/world/item/ItemStack;)Z", at=@At("HEAD"), cancellable=true)
     private void add(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> ci) {
         if (!Session.enabled()) return;
-        if (slot >= -1 && slot < 36) {
+        if ((slot >= -1 && slot < 36) || slot == Inventory.SLOT_OFFHAND) {
             ci.setReturnValue(infinity$storage.deposit(infinity$self(), stack, slot, null));
         }
+    }
+
+    @Inject(method="getSlotWithRemainingSpace", at=@At("HEAD"), cancellable=true)
+    private void preferOffhand(ItemStack item, CallbackInfoReturnable<Integer> ci) {
+        if (!Session.enabled()) return;
+        ItemStack held = infinity$self().getItem(Inventory.SLOT_OFFHAND);
+        if (held.getCount() < Integer.MAX_VALUE && dev.infinity.ToolStacks.compatible(held, item))
+            ci.setReturnValue(Inventory.SLOT_OFFHAND);
     }
 
     @Inject(method="placeItemBackInInventory(Lnet/minecraft/world/item/ItemStack;ZLnet/minecraft/util/Prediction;)V",

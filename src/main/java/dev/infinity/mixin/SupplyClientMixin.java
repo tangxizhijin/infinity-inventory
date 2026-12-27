@@ -33,7 +33,7 @@ public abstract class SupplyClientMixin {
         if (!Session.enabled() && local == 46 && remote == 51) {
             ci.cancel();
             p.connection.getConnection().disconnect(Component.literal(
-                    "Infinity Inventory: 服务端发送了 51 格背包，但未收到版本声明。请确认双方均使用 26.3 Beta 5，并检查代理是否转发配置消息。"));
+                    "Infinity Inventory: 服务端发送了 51 格背包，但未收到版本声明。请确认双方均使用 26.3 的同一版本，并检查代理是否转发配置消息。"));
         }
     }
 

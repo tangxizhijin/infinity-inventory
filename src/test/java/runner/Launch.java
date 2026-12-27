@@ -14,6 +14,8 @@ public final class Launch {
             knot.addToClassPath(Path.of("tests").toAbsolutePath());
             if (client) {
                 for (String cls : new String[] {"net.minecraft.client.gui.screens.inventory.InventoryScreen",
+                        "net.minecraft.client.gui.screens.inventory.StonecutterScreen",
+                        "net.minecraft.world.inventory.StonecutterMenu$1",
                         "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen",
                         "net.minecraft.client.multiplayer.ClientPacketListener",
                         "net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket",

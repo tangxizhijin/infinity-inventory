@@ -15,8 +15,11 @@ public final class ToolStacks {
     private ToolStacks() {}
 
     public static boolean packSlot(Slot slot) {
-        return slot instanceof GridSlot || (slot.getClass() == Slot.class
-                && slot.container instanceof Inventory && slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36);
+        if (slot instanceof GridSlot || slot.container instanceof PocketCutter.Input input && input.infinity$portable()) return true;
+        if (!(slot.container instanceof Inventory)) return false;
+        int id = slot.getContainerSlot();
+        // InventoryMenu creates an anonymous Slot subclass for the shield icon.
+        return id == Inventory.SLOT_OFFHAND || (slot.getClass() == Slot.class && id >= 0 && id < 36);
     }
 
     public static boolean sameTools(ItemStack a, ItemStack b) {

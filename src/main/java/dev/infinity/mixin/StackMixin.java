@@ -72,7 +72,7 @@ public abstract class StackMixin {
         // Tools can wear in place. A crossbow also owns its individual ammunition.
         if (self.isDamageableItem() && !(self.getItem() instanceof CrossbowItem)) return;
         var inv = player.getInventory();
-        if (inv.getSelectedItem() == self) {
+        if (inv.getSelectedItem() == self || player.getOffhandItem() == self) {
             ItemStack spares = self.copyWithCount(self.getCount() - 1);
             ToolStacks.advance(spares);
             self.setCount(1);

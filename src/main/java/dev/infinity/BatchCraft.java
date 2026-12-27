@@ -59,7 +59,7 @@ public final class BatchCraft {
         inv.setChanged();
     }
 
-    private static void credit(Inventory inv, ItemStack template, long count) {
+    static void credit(Inventory inv, ItemStack template, long count) {
         // Bound by the number of output stacks, never by the number of crafts.
         for (long left = count; left > 0; left -= Integer.MAX_VALUE) {
             inv.add(template.copyWithCount((int)Math.min(left, Integer.MAX_VALUE)));

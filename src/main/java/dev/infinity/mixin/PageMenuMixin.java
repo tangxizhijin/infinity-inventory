@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -14,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 public abstract class PageMenuMixin implements Session.PageMenu {
     @Shadow protected abstract void resetQuickCraft();
     @Unique private Inventory infinity$viewer;
+    @Unique private ItemStack infinity$offhand = ItemStack.EMPTY;
     @Unique private int infinity$number, infinity$total;
 
     @Inject(method="addSlot", at=@At("RETURN"))
@@ -43,6 +45,13 @@ public abstract class PageMenuMixin implements Session.PageMenu {
         var menu = (AbstractContainerMenu)(Object)this;
         ServerPlayer p = (ServerPlayer)infinity$viewer.player;
         if (p.connection == null || (!initial && menu != p.containerMenu)) return;
+        // Container windows do not include inventory slot 40. Correct pickup and
+        // F-key predictions even if the player never closes the active menu.
+        ItemStack held = infinity$viewer.getItem(Inventory.SLOT_OFFHAND);
+        if (initial || !ItemStack.matches(held, infinity$offhand)) {
+            infinity$offhand = held.copy();
+            p.connection.send(infinity$viewer.createInventoryUpdatePacket(Inventory.SLOT_OFFHAND));
+        }
         Pages pages = Pack.of(infinity$viewer);
         if (initial || infinity$number != pages.number() || infinity$total != pages.total()) {
             infinity$number = pages.number();

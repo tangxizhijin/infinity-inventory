@@ -5,6 +5,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.entity.EntityEquipment;
+import net.minecraft.world.entity.EquipmentSlot;
+import java.util.EnumMap;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -23,6 +26,24 @@ public final class Counts {
     ).apply(i, (stack, total) -> total > stack.getCount() ? stack.copyWithCount(total) : stack));
 
     public static final Codec<ItemStack> DROP = LARGE.codec();
+    // In 26.3 player offhand stacks live in equipment.offhand, not Inventory.
+    // PlayerEquipment.get(MAINHAND) aliases the hotbar. Never serialize it twice.
+    public static final Codec<EntityEquipment> PLAYER_EQUIPMENT =
+            Codec.<EquipmentSlot, ItemStack>dispatchedMap(EquipmentSlot.CODEC,
+                    slot -> slot == EquipmentSlot.OFFHAND ? DROP : ItemStack.CODEC)
+            .xmap(items -> {
+                EntityEquipment equipment = new EntityEquipment();
+                items.forEach(equipment::set);
+                return equipment;
+            }, equipment -> {
+                var items = new EnumMap<EquipmentSlot, ItemStack>(EquipmentSlot.class);
+                for (var slot : EquipmentSlot.values()) {
+                    if (slot == EquipmentSlot.MAINHAND) continue;
+                    ItemStack stack = equipment.get(slot);
+                    if (!stack.isEmpty()) items.put(slot, stack);
+                }
+                return items;
+            });
     public static final Codec<ItemStackWithSlot> MAIN = slotted(ExtraCodecs.UNSIGNED_BYTE);
     public static final Codec<ItemStackWithSlot> EXTRA = slotted(Codec.intRange(0, Integer.MAX_VALUE));
 
