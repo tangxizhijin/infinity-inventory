@@ -1,5 +1,24 @@
 {
   "infinity_inventory.stonecutter": "Stonecutter",
   "infinity_inventory.to_cutting": "Switch to stonecutter",
-  "infinity_inventory.to_crafting": "Switch to crafting table"
+  "infinity_inventory.to_crafting": "Switch to crafting table",
+  "infinity_inventory.filter.title": "Pickup filter",
+  "infinity_inventory.filter.black": "Blacklist",
+  "infinity_inventory.filter.white": "Whitelist",
+  "infinity_inventory.filter.black_hint": "Skip listed items",
+  "infinity_inventory.filter.white_hint": "Pick up listed items only",
+  "infinity_inventory.filter.keep": "Destroy off",
+  "infinity_inventory.filter.destroy": "Destroy on",
+  "infinity_inventory.filter.warning": "Rejected drops are deleted forever",
+  "infinity_inventory.filter.confirm": "Confirm",
+  "infinity_inventory.filter.cancel": "Cancel",
+  "infinity_inventory.filter.reset": "Reset",
+  "infinity_inventory.filter.reset_hint": "Clear list, reset to blacklist and stop deleting",
+  "infinity_inventory.filter.hint": "Click below to add, above to remove",
+  "infinity_inventory.filter.add": "Add type · %s",
+  "infinity_inventory.filter.remove": "Remove type · %s",
+  "infinity_inventory.filter.back": "Back",
+  "infinity_inventory.filter.empty": "Empty whitelist blocks all drops",
+  "infinity_inventory.filter.full": "List full. Remove an entry first",
+  "infinity_inventory.filter.loading": "Syncing…"
 }

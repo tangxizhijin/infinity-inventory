@@ -1,5 +1,24 @@
 {
   "infinity_inventory.stonecutter": "随身切石机",
   "infinity_inventory.to_cutting": "切换到切石机",
-  "infinity_inventory.to_crafting": "切换到工作台"
+  "infinity_inventory.to_crafting": "切换到工作台",
+  "infinity_inventory.filter.title": "拾取筛",
+  "infinity_inventory.filter.black": "黑名单",
+  "infinity_inventory.filter.white": "白名单",
+  "infinity_inventory.filter.black_hint": "拒绝拾取名单中的物品",
+  "infinity_inventory.filter.white_hint": "只拾取名单中的物品",
+  "infinity_inventory.filter.keep": "销毁已关",
+  "infinity_inventory.filter.destroy": "销毁已开",
+  "infinity_inventory.filter.warning": "拒收的整组掉落物将被永久销毁",
+  "infinity_inventory.filter.confirm": "确认销毁",
+  "infinity_inventory.filter.cancel": "取消",
+  "infinity_inventory.filter.reset": "重置",
+  "infinity_inventory.filter.reset_hint": "清空名单，恢复黑名单并关闭销毁",
+  "infinity_inventory.filter.hint": "点击下方物品添加，点击上方图标移除",
+  "infinity_inventory.filter.add": "添加同类物品 · %s",
+  "infinity_inventory.filter.remove": "移除筛选 · %s",
+  "infinity_inventory.filter.back": "返回",
+  "infinity_inventory.filter.empty": "白名单为空，所有掉落物都不会拾取",
+  "infinity_inventory.filter.full": "名单已满，请先移除物品",
+  "infinity_inventory.filter.loading": "正在同步…"
 }

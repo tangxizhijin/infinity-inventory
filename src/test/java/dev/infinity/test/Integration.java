@@ -240,6 +240,7 @@ public final class Integration {
         testRightClick(player);
         OffhandChecks.run(player);
         CutterChecks.run(player);
+        FilterChecks.run(player);
         SupplyChecks.run(server);
         server.close();
     }

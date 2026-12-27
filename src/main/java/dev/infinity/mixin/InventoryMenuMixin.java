@@ -2,6 +2,7 @@ package dev.infinity.mixin;
 
 import dev.infinity.Session;
 import dev.infinity.PocketCutter;
+import dev.infinity.PickupFilter;
 import net.minecraft.server.level.ServerPlayer;
 
 import dev.infinity.GridSlot;
@@ -75,6 +76,11 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
     }
 
     @Override public boolean clickMenuButton(Player p, int id) {
+        if (Session.enabled() && PickupFilter.handles(id)) {
+            if (!(p instanceof ServerPlayer server) || p != owner() || p.containerMenu != this) return false;
+            resetQuickCraft();
+            return PickupFilter.of(server).edit(server, id);
+        }
         if (Session.enabled() && id == PocketCutter.OPEN) {
             if (!(p instanceof ServerPlayer server) || p != owner() || p.containerMenu != this
                     || p.isSpectator() || p.hasInfiniteMaterials() || !p.isAlive()) return false;

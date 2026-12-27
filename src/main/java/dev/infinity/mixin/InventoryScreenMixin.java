@@ -3,6 +3,7 @@ package dev.infinity.mixin;
 import dev.infinity.Session;
 import dev.infinity.PocketCutter;
 import dev.infinity.client.SwitchButton;
+import dev.infinity.client.FilterScreen;
 import net.minecraft.world.item.Items;
 
 import dev.infinity.Pack;
@@ -30,17 +31,24 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
     }
 
     @Unique private SwitchButton infinity$cutter;
+    @Unique private SwitchButton infinity$filter;
 
     @Inject(method="init", at=@At("TAIL"))
     private void switchButton(CallbackInfo ci) {
         if (!Session.enabled() || minecraft.player == null || minecraft.player.hasInfiniteMaterials()
                 || minecraft.player.isSpectator()) return;
+        infinity$filter = addRenderableWidget(new SwitchButton(leftPos + 55, topPos + 60, Items.HOPPER,
+                Component.translatable("infinity_inventory.filter.title"), () -> {
+            if (!isQuickCrafting && minecraft.player != null && minecraft.player.containerMenu == menu)
+                minecraft.gui.setScreen(new FilterScreen());
+        }));
         infinity$cutter = addRenderableWidget(new SwitchButton(leftPos + 75, topPos + 42, Items.STONECUTTER,
                 Component.translatable("infinity_inventory.to_cutting"), () -> infinity$sendButton(PocketCutter.OPEN)));
     }
 
     @Inject(method="onRecipeBookButtonClick", at=@At("TAIL"))
     private void alignButton(CallbackInfo ci) {
+        if (infinity$filter != null) infinity$filter.setPosition(leftPos + 55, topPos + 60);
         if (infinity$cutter != null) infinity$cutter.setPosition(leftPos + 75, topPos + 42);
     }
 

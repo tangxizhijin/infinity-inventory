@@ -15,6 +15,7 @@ public abstract class IndexCodecMixin {
     private static List<?> index(List<?> existing) {
         List<Object> types = new ArrayList<>(existing);
         types.add(new TypeAndCodec<>(Supply.Update.TYPE, Supply.Update.CODEC));
+        types.add(new TypeAndCodec<>(dev.infinity.PickupFilter.State.TYPE, dev.infinity.PickupFilter.State.CODEC));
         types.add(new TypeAndCodec<>(Session.PageInfo.TYPE, Session.PageInfo.CODEC));
         return types;
     }

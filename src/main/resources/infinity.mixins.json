@@ -5,7 +5,7 @@
   "plugin": "dev.infinity.OptionalMixins",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "InventoryMixin", "PlayerMixin", "EquipmentMixin", "DroppedItemMixin", "InventoryMenuMixin",
+    "InventoryMixin", "PlayerMixin", "EquipmentMixin", "DroppedItemMixin", "FilterOwnerMixin", "InventoryMenuMixin",
     "CutterInputMixin", "SlotMixin", "MenuMixin", "StackMixin", "ServerActionsMixin",
     "HopperMixin", "CreativePacketMixin", "PotionItemMixin",
     "RequestCodecMixin", "IndexCodecMixin", "SupplyServerMixin", "AnnounceMixin", "PageMenuMixin"

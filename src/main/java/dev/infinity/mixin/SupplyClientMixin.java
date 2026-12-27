@@ -52,7 +52,12 @@ public abstract class SupplyClientMixin {
             at=@At("HEAD"), cancellable=true)
     private void index(CustomPacketPayload payload, CallbackInfo ci) {
         if (!Session.enabled()) return;
-        if (payload instanceof Session.PageInfo info) {
+        if (payload instanceof dev.infinity.PickupFilter.State state) {
+            var mc = Minecraft.getInstance();
+            if (mc.player != null && mc.player.connection == (Object)this
+                    && mc.gui.screen() instanceof dev.infinity.client.FilterScreen screen) screen.receive(state);
+            ci.cancel();
+        } else if (payload instanceof Session.PageInfo info) {
             var p = Minecraft.getInstance().player;
             if (p != null && p.connection == (Object)this && info.menu() > 0 && info.menu() == p.containerMenu.containerId)
                 Pack.of(p.getInventory()).receive(info.page(), info.total());

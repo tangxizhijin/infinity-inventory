@@ -168,6 +168,88 @@ final class MenuChecks {
         require(checked >= 3, "IPN layout " + screen.getClass().getSimpleName() + " checked " + checked);
     }
 
+    private static PickupFilter.State filterReply() {
+        for (var packet : List.copyOf(received)) {
+            if (packet instanceof ClientboundCustomPayloadPacket q && q.payload() instanceof PickupFilter.State) {
+                var decoded = wire(ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC, q);
+                cp.connection.handleCustomPayload(decoded);
+                sync();
+                return (PickupFilter.State)decoded.payload();
+            }
+        }
+        throw new AssertionError("missing pickup filter reply");
+    }
+
+    private static void filter() throws Exception {
+        var inv = sp.getInventory();
+        inv.clearContent();
+        var sword = new ItemStack(Items.DIAMOND_SWORD, Integer.MAX_VALUE);
+        sword.setDamageValue(1384);
+        sword.enchant(sp.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), 1);
+        var helm = new ItemStack(Items.DIAMOND_HELMET);
+        helm.setDamageValue(33);
+        inv.setItem(9, sword);
+        inv.setItem(39, helm);
+        var bow = new ItemStack(Items.BOW, 300);
+        bow.setDamageValue(220);
+        sp.inventoryMenu.setCarried(bow);
+        var screen = new dev.infinity.client.FilterScreen();
+        set(net.minecraft.client.gui.Gui.class, mc.gui, "screen", screen);
+        screen.width = 220;
+        screen.height = 216;
+        var init = screen.getClass().getDeclaredMethod("init");
+        init.setAccessible(true);
+        init.invoke(screen);
+        require(filterReply().ids().isEmpty(), "empty filter received on open");
+        var click = new MouseButtonInfo(1, 0);
+        require(screen.mouseClicked(new MouseButtonEvent(33, 137, click), false) && filterReply().ids().size() == 1
+                && PickupFilter.of(sp).blocks(Items.DIAMOND_SWORD), "click MAX enchanted sword in filter screen");
+        require(screen.mouseClicked(new MouseButtonEvent(9, 134, click), false) && filterReply().ids().size() == 2
+                && PickupFilter.of(sp).blocks(Items.DIAMOND_HELMET), "click damaged equipped helmet in filter screen");
+        // Simulate the carried update that the inventory sync harness does not forward.
+        cp.inventoryMenu.setCarried(bow.copy());
+        require(screen.mouseClicked(new MouseButtonEvent(75, 54, click), false) && filterReply().ids().size() == 3
+                && PickupFilter.of(sp).blocks(Items.BOW), "cursor to empty filter cell");
+        require(screen.mouseClicked(new MouseButtonEvent(34, 54, click), false) && filterReply().ids().size() == 2
+                && !PickupFilter.of(sp).blocks(Items.DIAMOND_SWORD), "remove by item id on wire");
+        require(ItemStack.matches(cp.getInventory().getItem(9), sword) && sword.getCount() == Integer.MAX_VALUE
+                && sword.getDamageValue() == 1384 && sword.isEnchanted() && helm.getDamageValue() == 33
+                && ItemStack.matches(sp.inventoryMenu.getCarried(), bow), "filter edits preserve equipment and cursor");
+        mc.gameMode.handleInventoryButtonClick(0, PickupFilter.RESET);
+        require(filterReply().ids().isEmpty(), "filter reset over network");
+        for (int i = 1; i <= 28; i++) {
+            inv.setItem(9, new ItemStack(Item.byId(i)));
+            sp.inventoryMenu.broadcastChanges();
+            sync();
+            if (!screen.mouseClicked(new MouseButtonEvent(35, 136, click), false) || filterReply().ids().size() != i)
+                throw new AssertionError("filter page fill " + i);
+        }
+        require(screen.mouseClicked(new MouseButtonEvent(33, 54, click), false)
+                && filterReply().ids().size() == 27 && !PickupFilter.of(sp).blocks(Item.byId(28))
+                && PickupFilter.of(sp).blocks(Item.byId(1)), "remove first entry of second filter page only");
+        var buttons = screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast).toList();
+        var disposal = buttons.stream().filter(b -> b.getX() == 79).findFirst().orElseThrow();
+        var confirm = buttons.stream().filter(b -> b.getX() == 159).findFirst().orElseThrow();
+        var mode = buttons.stream().filter(b -> b.getX() == 7 && b.getY() == 26).findFirst().orElseThrow();
+        disposal.onPress(new MouseButtonEvent(82, 29, click));
+        require(!PickupFilter.of(sp).destroys() && !mode.active, "destroy waits for explicit confirmation");
+        confirm.onPress(new MouseButtonEvent(165, 29, click));
+        require(filterReply().destroy(), "confirm enables destruction");
+        mode.onPress(new MouseButtonEvent(13, 29, click));
+        require(filterReply().whitelist() && !PickupFilter.of(sp).destroys(), "changing mode disables destruction");
+        confirm.onPress(new MouseButtonEvent(165, 29, click));
+        require(filterReply().ids().isEmpty(), "reset via UI");
+        set(net.minecraft.client.gui.Gui.class, mc.gui, "screen", null);
+        sp.inventoryMenu.setCarried(ItemStack.EMPTY);
+        cp.inventoryMenu.setCarried(ItemStack.EMPTY);
+        inv.clearContent();
+        sp.inventoryMenu.broadcastFullState();
+        sync();
+        System.out.println("PASS pickup filter client and server");
+    }
+
     static void cutter() throws Exception {
         var recipes = server.getRecipeManager();
         cp.connection.handleUpdateRecipes(wire(ClientboundUpdateRecipesPacket.STREAM_CODEC,
@@ -185,8 +267,10 @@ final class MenuChecks {
         inventoryInit.setAccessible(true);
         inventoryInit.invoke(inventory);
         var button = inventory.children().stream().filter(dev.infinity.client.SwitchButton.class::isInstance)
-                .map(dev.infinity.client.SwitchButton.class::cast).findFirst().orElseThrow();
+                .map(dev.infinity.client.SwitchButton.class::cast).filter(sw -> sw.getX() == 75).findFirst().orElseThrow();
         require(button.getX() == 75 && button.getY() == 42, "switch between book and offhand");
+        require(inventory.children().stream().anyMatch(child -> child instanceof dev.infinity.client.SwitchButton sw
+                && sw.getX() == 55 && sw.getY() == 60), "pickup button at lower right of player preview");
         ipn(inventory);
         button.onPress(new MouseButtonEvent(78, 48, new MouseButtonInfo(1, 0)));
         var open = wire(ClientboundOpenScreenPacket.STREAM_CODEC, (ClientboundOpenScreenPacket)received.stream()
@@ -242,6 +326,7 @@ final class MenuChecks {
     }
 
     static void containers() throws Exception {
+        filter();
         cutter();
         var inv = sp.getInventory();
         require(cp.inventoryMenu.slots.size() == 51 && cp.inventoryMenu.getInputGridSlots().size() == 9,

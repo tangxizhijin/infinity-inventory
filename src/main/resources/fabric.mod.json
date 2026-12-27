@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "infinity_inventory",
-  "version": "2.1.0+26.3",
+  "version": "2.2.0+26.3",
   "name": "Infinity Inventory",
-  "description": "Paged survival inventory, extended counts batch crafting and portable stonecutting for Minecraft 26.3.",
+  "description": "Paged survival inventory, extended counts batch crafting, portable stonecutting and pickup filters for Minecraft 26.3.",
   "authors": ["tangxizhijin"],
   "contributors": ["NegativeOneHero (original Inventory Mod)"],
   "license": "MIT",
