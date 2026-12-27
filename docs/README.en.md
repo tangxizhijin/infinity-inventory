@@ -1,20 +1,30 @@
 # Infinity Inventory for Minecraft Java 26.3
 
-[Download Beta 5](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v1.0.0-beta.5%2B26.3) · [Source](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [中文说明](../README.md)
+[Download 2.2](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v2.2.0%2B26.3) · [Source](https://github.com/tangxizhijin/infinity-inventory/tree/26.3) · [中文说明](../README.md)
 
 Player inventory slots, the hotbar and the built-in 3×3 grid hold up to **2,147,483,647 items per slot**. New pages add 27 slots as needed. Chests and placed crafting tables keep their vanilla limits.
 
 ## Installation
 
-Back up the world. Use Java 25, Fabric Loader 0.20.1 or later, and Minecraft Java 26.3. Download the JAR from the release assets, remove older copies, and put the JAR in the instance's `mods` folder. For multiplayer with expanded inventories, update the server and all clients to Beta 5. The inventory itself does not require Fabric API.
+Back up the world. Use Java 25, Fabric Loader 0.20.1 or later, and Minecraft Java 26.3. Download the JAR from the release assets, remove older copies, and put the JAR in the instance's `mods` folder. For multiplayer with expanded inventories, update the server and all clients to 2.2. The inventory itself does not require Fabric API.
 
 Do not load the old `inventorymod` alongside this mod. The 26.3 Beta 4 save format is supported. Earlier Inventory Mod pages are not migrated. **Removing this mod with hidden pages or oversized stacks can cause item loss.** Move the items into vanilla-sized container stacks before removal, or restore your backup.
 
 ## Joining servers
 
-Keep the same client JAR installed. Each new connection checks for server support during configuration. Single-player and Beta 5 servers enable the extended inventory. On servers without Infinity Inventory, the client uses the vanilla 2×2 grid, stack limits, dragging and Shift-click behavior. It sends no cross-page requests.
+Keep the same client JAR installed. Each new connection checks for server support during configuration. Single-player and 2.2 servers enable the extended inventory. On servers without Infinity Inventory, the client uses the vanilla 2×2 grid, stack limits, dragging and Shift-click behavior. It sends no cross-page requests.
 
-Beta 4 and older servers lack the configuration message. If the client expects 46 slots and receives 51, it disconnects before applying that inventory update. Update both sides to Beta 5. Proxies must forward `infinity_inventory:menus_v1` during configuration.
+Beta 4 and older servers lack the configuration message. If the client expects 46 slots and receives 51, it disconnects before applying that inventory update. Update both sides to 2.2. Proxies must forward `infinity_inventory:menus_v1` during configuration.
+
+## Portable stonecutter and offhand
+
+Click the stonecutter below the recipe book. Select a recipe and click the output once, or Shift-click to process the entire input stack. Click the crafting table to return. Unused input goes back into your inventory. Placed stonecutters retain vanilla limits.
+
+Press F to swap full stacks. To refill your offhand first, keep at least one matching item there. Reduce the offhand stack to its vanilla limit before downgrading to Beta 5 or earlier.
+
+## Pickup filter
+
+Click the hopper at the lower right of your character preview. Click an inventory item to add its type or a listed icon to remove it. The blacklist skips listed types. The whitelist accepts only listed types. Up to 180 types are saved per player. Damage, enchantments and container contents do not affect matching. **Destroy mode permanently deletes rejected drops, including contents.** It is off by default and requires confirmation. Inspired by [FiltPick](https://github.com/APeng215/FiltPick).
 
 ## Controls
 

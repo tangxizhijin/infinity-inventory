@@ -1,6 +1,6 @@
 # 构建与验证 · Minecraft 26.3
 
-[首页](../README.md) · [Beta 5 源码](https://github.com/tangxizhijin/infinity-inventory/tree/v1.0.0-beta.5%2B26.3) · [发布页](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v1.0.0-beta.5%2B26.3)
+[首页](../README.md) · [2.2 源码](https://github.com/tangxizhijin/infinity-inventory/tree/v2.2.0%2B26.3) · [发布页](https://github.com/tangxizhijin/infinity-inventory/releases/tag/v2.2.0%2B26.3)
 
 ## 从源码构建
 
@@ -16,19 +16,19 @@
 
 首次运行从 Mojang、Fabric 和 Modrinth 下载依赖，并使用 `dependencies.lock` 与 `src/compat/compat.lock` 中的 SHA-256 校验文件。后续复用 `build/cache`。编译期读取打印机接口，发布 JAR 不包含第三方模组、游戏文件或测试代码。
 
-成品为 `build/infinity-inventory-1.0.0-beta.5+26.3.jar`。本次发布使用 Java 25.0.5.1，发布文件 SHA-256 为
+成品为 `build/infinity-inventory-2.2.0+26.3.jar`。本次发布使用 Java 25.0.5.1，发布文件 SHA-256 为
 
 ```text
-fe41eddf732f19399bb3e96f7db18dc85b3a7370ccbe423c3a91df5fc15dc9bf
+310ad9a9ba2738a332c6cda6fb3a46646e58dda101e9555dc0bdf167cf724534
 ```
 
 在 PowerShell 中可用 `Get-FileHash -Algorithm SHA256 .\build\*.jar` 核对。不同 JDK 编译器版本的输出可能存在字节差异。
 
-## Beta 5 测试记录
+## 2.2 测试记录
 
 基础测试使用 Fabric Loader 0.20.1 和独立的 Minecraft 26.3 游戏测试服务器。单独运行 `test` 时不加载 Fabric API、Litematica 或打印机。检查结束应显示 `PASS server integration` 和 `PASS client mixins`。
 
-- 109 项服务端检查覆盖大堆叠、容器边界、3×3 合成、存档、工具、药水、矿车和同步。包含 500 次随机拖动、1,000 次工具耐久守恒测试及 10 项跨页服务端检查。
+- 167 项服务端检查覆盖大堆叠、容器边界、3×3 合成、存档、工具、药水、矿车和同步。包含 500 次随机拖动、1,000 次工具耐久守恒测试及 10 项跨页服务端检查。
 - 2,147,483,647 个橡木原木一次得到 8,589,934,588 块木板，分成四组。产物计算使用长整数，单次原版统计事件最多记录 2,147,483,647。
 - 服务端主线程处理交换。验证了过期菜单状态、重复请求、重载后的数量守恒，以及 1,000 次没有物品变化的背包广播均未发送材料更新。
 
@@ -47,6 +47,10 @@ fe41eddf732f19399bb3e96f7db18dc85b3a7370ccbe423c3a91df5fc15dc9bf
 
 测试用本地数据包队列连接无图形界面的客户端和游戏测试服务器。客户端以简化世界提供测试方块，使用真实投影逻辑、网络编解码和服务端放置处理。未进行完整图形界面实测、真实远程联机和任意第三方整合包。新版轻松放置在检查空气方块时会记录 `Block::useWithoutItem` 反射警告，Beta 3 对照测试中也出现过，本次未观察到石头放置失败。
 
+验证了副手连续 500 轮放置和拾取、随身切石机批量加工 2,147,483,647 块石头得到 4,294,967,294 个石台阶，以及关闭后剩余材料同步。拾取筛另测了跨页移除、受损附魔装备、空白名单、销毁确认、物品归属、存档及重生。
+
+可将 IPN 2.3.8、libIPN 6.9.0 和 Fabric Language Kotlin 的 JAR 放进 ipn-mods 目录，运行 `java "-DipnMods=ipn-mods" Build.java test compat`。测试会检查默认控件与槽位、页码及按钮的边界。
+
 ## 代码入口
 
 | 文件 | 负责内容 |
@@ -56,6 +60,8 @@ fe41eddf732f19399bb3e96f7db18dc85b3a7370ccbe423c3a91df5fc15dc9bf
 | `Counts.java` | 在存档里用 `CountInteger` 记录超量数量，保留兼容原版上限的普通计数字段。 |
 | `Pages.java` | 交换背包第 9 至 35 号原版槽位与隐藏页，保持快捷栏和装备编号不变。 |
 | `Transfers.java`、`MenuMixin.java` | 依据目标格容量处理拖动、拆分和快速转移，避免浮点误差与整数溢出。 |
+| `PocketCutter.java` | 校验切石配方、批量结算和返还输入。 |
+| `PickupFilter.java`、`client/FilterScreen.java` | 保存每位玩家的物品类型规则，管理筛选界面。 |
 | `BatchCraft.java` | 在服务端匹配并核对配方，按非空材料格最小数量结算产物、返还物和消耗。 |
 | `ToolStacks.java` | 处理当前工具与备用工具的耐久、拆分与合并。 |
 | `Supply.java` | 首次订阅或整包重载时建立隐藏材料索引，随后只更新变化的格子。请求只携带服务端签发的编号、来源格、目标快捷栏和菜单状态。 |
